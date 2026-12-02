@@ -128,5 +128,26 @@ namespace MetrajPanel.Core.Motor
             var k = Kural(disiplin);
             return k?.AskiAraligi(dn) ?? -1;
         }
+
+        /// <summary>
+        /// Toplam boru uzunluğunu standart boya böler (fikir 1 — pipe links).
+        /// Dönen: (tamParcaSayısı, kalanParçaM, kesimListesiM). Standart boy &lt;= 0 ise tek parça.
+        /// </summary>
+        public static (int TamSayi, double Kalan, List<double> Kesim) StandartBoyunaBol(
+            string disiplin, double toplamUzunlukM)
+        {
+            var kesim = new List<double>();
+            if (toplamUzunlukM <= 0) return (0, 0, kesim);
+
+            var k = Kural(disiplin);
+            double standart = k?.MaxBoruBoyuM ?? 6.0;
+            if (standart <= 0) { kesim.Add(toplamUzunlukM); return (0, toplamUzunlukM, kesim); }
+
+            int tam = (int)Math.Floor(toplamUzunlukM / standart);
+            for (int i = 0; i < tam; i++) kesim.Add(standart);
+            double kalan = Math.Round(toplamUzunlukM - tam * standart, 3);
+            if (kalan > 1e-6) kesim.Add(kalan);
+            return (tam, kalan, kesim);
+        }
     }
 }

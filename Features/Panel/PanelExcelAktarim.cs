@@ -92,6 +92,16 @@ namespace MetrajPanel.Features.Panel
 
             int sonVeri = Math.Max(1, row - 1);
 
+            // TOPLAM satırı (fikir 2): miktar ve tutar toplamı.
+            int toplamSatir = sonVeri + 1;
+            ws.Cells[toplamSatir, 1] = "TOPLAM";
+            ws.Cells[toplamSatir, 4] = "";
+            ws.Cells[toplamSatir, 5] = "=SUM(E2:E" + sonVeri.ToString(CultureInfo.InvariantCulture) + ")";
+            ws.Cells[toplamSatir, 10] = "=SUM(J2:J" + sonVeri.ToString(CultureInfo.InvariantCulture) + ")";
+            var toplamHucre = ws.Range["A" + toplamSatir.ToString(CultureInfo.InvariantCulture), "K" + toplamSatir.ToString(CultureInfo.InvariantCulture)];
+            toplamHucre.Font.Bold = true;
+            toplamHucre.Interior.Color = 0xFFF2CC;
+
             // Başlık biçimi
             Excel.Range baslik = ws.Range["A1", "K1"];
             baslik.Font.Bold = true;
@@ -104,6 +114,8 @@ namespace MetrajPanel.Features.Panel
                 veri.Borders.LineStyle = 1;
                 ws.Range["E2", "E" + sonVeri.ToString(CultureInfo.InvariantCulture)].NumberFormat = "#,##0.00";
                 ws.Range["I2", "J" + sonVeri.ToString(CultureInfo.InvariantCulture)].NumberFormat = "#,##0.00";
+                ws.Range["E" + toplamSatir.ToString(CultureInfo.InvariantCulture), "E" + toplamSatir.ToString(CultureInfo.InvariantCulture)].NumberFormat = "#,##0.00";
+                ws.Range["J" + toplamSatir.ToString(CultureInfo.InvariantCulture), "J" + toplamSatir.ToString(CultureInfo.InvariantCulture)].NumberFormat = "#,##0.00";
                 ws.Columns.AutoFit();
             }
         }
