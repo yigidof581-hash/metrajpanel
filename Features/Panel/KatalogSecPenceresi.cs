@@ -211,7 +211,6 @@ namespace MetrajPanel
                 return;
             }
 
-            DialogResult = true;
             Close();
         }
     }

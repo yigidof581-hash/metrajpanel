@@ -443,8 +443,15 @@ namespace MetrajPanel
         public void SeciliKatmanlariFiltreyeYaz()
         {
             var secili = KatmanSecimler.Where(k => k.IsChecked).Select(k => k.Ad).ToList();
+            // Tümü işaretli (veya hiç katman yok) = filtre kapalı; motor tüm katmanları ölçsün.
+            if (secili.Count == 0 || secili.Count >= KatmanSecimler.Count)
+            {
+                KatmanFiltresi = "*";
+                KatmanAktif = false;
+                return;
+            }
             KatmanFiltresi = string.Join(",", secili);
-            KatmanAktif = secili.Count > 0 && secili.Count < KatmanSecimler.Count;
+            KatmanAktif = true;
         }
 
         /// <summary>Seçilen tesisat profilden filtreleri yükler (katman + blok desenleri).</summary>

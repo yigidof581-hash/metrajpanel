@@ -242,7 +242,8 @@ namespace MetrajPanel
                 return;
             }
 
-            var (tam, kalan, kesim) = Core.Motor.StandartMotoru.StandartBoyunaBol(_vm.SeciliProfil?.ToString(), toplamM);
+            var (tam, kalan, kesim) = Core.Motor.StandartMotoru.StandartBoyunaBol(
+                _vm.SeciliProfil?.ToString()?.ToLowerInvariant(), toplamM);
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("Toplam boru: " + toplamM.ToString("0.00") + " m");
             sb.AppendLine("Standart boy: 6.0 m");

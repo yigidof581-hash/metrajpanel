@@ -170,7 +170,6 @@ namespace MetrajPanel
         private void Uygula()
         {
             _vm.SeciliKatmanlariFiltreyeYaz();
-            DialogResult = true;
             Close();
         }
     }
