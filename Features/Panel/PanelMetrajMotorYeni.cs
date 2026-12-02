@@ -1,0 +1,876 @@
+// Yeni zincir orkestratörü: AutoCAD aktif çizimi -> OlcumSnapshot -> geometri/düğüm/fitting/ek yeri -> gruplama.
+// Python "yeni proje" motorunun (F0-F8) C# portunu panelde çalıştırır.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
+using MetrajPanel.Core;
+using MetrajPanel.Core.Motor;
+using MetrajPanel.Core.OcPort;
+
+namespace MetrajPanel.Features.Panel
+{
+    /// <summary>Yeni motor zincirini AutoCAD çizimine bağlayan orkestratör.</summary>
+    public static class PanelMetrajMotorYeni
+    {
+        private static readonly Regex DnDesen = new Regex(@"\bDN\s*[-_ ]?(\d{1,4})\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        /// <summary>Son çalıştırmanın snapshot'ı (Excel aktarımı için).</summary>
+        public static OlcumSnapshot LastSnapshot { get; private set; }
+        /// <summary>Son çalıştırmanın katalogu (Excel aktarımı için).</summary>
+        public static List<KatalogMalzeme> LastKatalog { get; private set; } = new List<KatalogMalzeme>();
+
+        /// <summary>Son "Lejant Oku" sonucu (Excel Lejant sayfası için).</summary>
+        public static List<LejantSatiri> LastLejant { get; set; } = new List<LejantSatiri>();
+
+        /// <summary>Son hakediş hesabı (Excel Hakediş sayfası için).</summary>
+        public static List<HakedisSatir> LastHakedis { get; set; } = new List<HakedisSatir>();
+
+        /// <summary>Son okunan hakediş ayarı (Excel Bilgi/Keşif sayfaları için).</summary>
+        public static HakedisAyar LastHakedisAyar { get; set; } = new HakedisAyar();
+
+        /// <summary>
+        /// Yüklenen fiyatları katalog kataloğuna işler: Excel Keşif/Hakediş tutarları dolar.
+        /// PozNo eşleşmesi yapılır; eşleşmeyen kalem dokunulmaz (uydurma fiyat yok).
+        /// </summary>
+        public static int FiyatEnjekte(IEnumerable<PanelKalem> kalemler)
+        {
+            if (kalemler == null) return 0;
+
+            var pozFiyat = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            var dnFiyat = new Dictionary<int, double>();
+            foreach (var k in kalemler)
+            {
+                if (k == null || k.BirimFiyat <= 0) continue;
+                if (!string.IsNullOrWhiteSpace(k.PozNo) && !pozFiyat.ContainsKey(k.PozNo))
+                    pozFiyat[k.PozNo] = k.BirimFiyat;
+                if (k.Dn.HasValue && k.Dn.Value > 0 && !dnFiyat.ContainsKey(k.Dn.Value))
+                    dnFiyat[k.Dn.Value] = k.BirimFiyat;
+            }
+
+            int yazilan = 0;
+            foreach (var m in LastKatalog)
+            {
+                if (m == null) continue;
+                if (!string.IsNullOrWhiteSpace(m.PozNo) && pozFiyat.TryGetValue(m.PozNo, out var pf))
+                {
+                    m.BirimFiyat = pf;
+                    yazilan++;
+                }
+                else if (m.Dn > 0 && dnFiyat.TryGetValue(m.Dn.Value, out var df))
+                {
+                    m.BirimFiyat = df;
+                    yazilan++;
+                }
+            }
+
+            return yazilan;
+        }
+
+        /// <summary>Katalog dosyasını yükler ve Excel tipine dönüştürür (yoksa boş).</summary>
+        public static List<KatalogMalzeme> YukleKatalog(string katalogYolu)
+        {
+            var sonuc = new List<KatalogMalzeme>();
+            if (string.IsNullOrEmpty(katalogYolu) || !System.IO.File.Exists(katalogYolu)) return sonuc;
+            try
+            {
+                var ham = OcPozEslestir.KatalogYukle(katalogYolu);
+                foreach (var m in ham)
+                    sonuc.Add(new KatalogMalzeme
+                    {
+                        PozNo = m.PozNo, Ad = m.Ad, Kategori = m.Kategori, Birim = m.Birim,
+                        BirimFiyat = m.BirimFiyat, Dn = m.Dn > 0 ? (int?)m.Dn : null,
+                        OlcumTipi = m.OlcumTipi, BlokDesenleri = m.BlokDesenleri, LayerDesenleri = m.LayerDesenleri
+                    });
+            }
+            catch { }
+            return sonuc;
+        }
+
+        /// <summary>
+        /// Panel kataloğu: seçili profilin elle yazılmış malzemeleri + dönüştürülmüş eski kütüphane.
+        /// Profil önce gelir (desenleri elle yazılmış), kütüphane (Data\Kutuphane\kutuphane.json) tamamlar.
+        /// </summary>
+        public static List<MalzemeKatalog> KutuphaneKatalogu(TesisatTipi? tip)
+        {
+            var sonuc = new List<MalzemeKatalog>();
+
+            if (tip.HasValue)
+            {
+                try
+                {
+                    var profil = Features.Oda.OdaPozKopru.TekProfilYukle(ProfilYolu(tip.Value));
+                    if (profil != null && profil.Malzemeler != null)
+                        foreach (var m in profil.Malzemeler)
+                            sonuc.Add(PozMalzemesineCevir(m));
+                }
+                catch { }
+            }
+
+            try
+            {
+                string klasor = System.IO.Path.GetDirectoryName(KutuphaneYolu());
+                if (System.IO.Directory.Exists(klasor))
+                {
+                    foreach (var dosya in System.IO.Directory.GetFiles(klasor, "*.json"))
+                    {
+                        sonuc.AddRange(OcPozEslestir.KatalogYukle(dosya));
+                    }
+                }
+            }
+            catch { }
+
+            // Aynı poz/kod iki kez gelmesin (profil öncelikli).
+            var gorulen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var tekil = new List<MalzemeKatalog>();
+            foreach (var m in sonuc)
+            {
+                string anahtar = !string.IsNullOrWhiteSpace(m.PozNo)
+                    ? m.PozNo
+                    : (m.Ad ?? "") + "|" + m.Dn;
+                if (gorulen.Add(anahtar)) tekil.Add(m);
+            }
+            return tekil;
+        }
+
+        /// <summary>Excel/tablo tipi katalog kalemi → poz eşleştirme malzemesi.</summary>
+        private static MalzemeKatalog PozMalzemesineCevir(KatalogMalzeme m)
+        {
+            return new MalzemeKatalog
+            {
+                Kod = m.PozNo ?? "",
+                Ad = m.Ad ?? "",
+                Kategori = m.Kategori ?? "",
+                OlcumTipi = m.OlcumTipi ?? "",
+                Dn = m.Dn ?? 0,
+                Birim = m.Birim ?? "",
+                PozNo = m.PozNo ?? "",
+                BirimFiyat = m.BirimFiyat,
+                BlokDesenleri = m.BlokDesenleri ?? new List<string>(),
+                LayerDesenleri = m.LayerDesenleri ?? new List<string>()
+            };
+        }
+
+        private static string KokKlasor =>
+            System.IO.Path.GetDirectoryName(typeof(PanelMetrajMotorYeni).Assembly.Location);
+
+        private static string ProfilYolu(TesisatTipi tip) =>
+            System.IO.Path.Combine(KokKlasor, "Data", "Profiles", tip + ".json");
+
+        private static string KutuphaneYolu() =>
+            System.IO.Path.Combine(KokKlasor, "Data", "Kutuphane", "kutuphane.json");
+
+        /// <summary>
+        /// Kalem kategori/poz öneki: panelde seçilen disiplin (YANGIN, PPR, ISITMA...).
+        /// Profil seçilmemişse "GEN" — hiçbir disiplin varsayılmaz.
+        /// </summary>
+        private static string DisiplinOnek
+        {
+            get
+            {
+                string onek = Features.Cad.CadKopru.AktifDisiplinOnek;
+                return string.IsNullOrWhiteSpace(onek) ? "GEN" : onek;
+            }
+        }
+
+        /// <summary>
+        /// Ham kalemi panele çevirirken katalog varsa poz eşleştirmesi uygular.
+        /// Eşleşme yoksa uydurma poz yazılmaz: Durum "yok" olur, kalemin kendi kodu korunur.
+        /// </summary>
+        private static PanelKalem PozEslesmeliKalem(MetrajKalemi k, List<MalzemeKatalog> katalog)
+        {
+            var pk = new PanelKalem
+            {
+                PozNo = k.PozNo ?? "", Tanim = k.Ad, Kategori = k.Kategori, Birim = k.Birim,
+                Miktar = k.Miktar, Dn = k.Dn, Durum = "tam", Kaynak = k.OlcumTipi
+            };
+
+            if (katalog == null || katalog.Count == 0) return pk;
+
+            try
+            {
+                bool nokta = k.OlcumTipi == "nokta" || k.OlcumTipi == "fitting";
+                var malzeme = OcPozEslestir.PozEslestirMalzeme(
+                    nokta ? k.Ad : "", k.Layer, k.Dn, katalog, out EslesmeSonucu eslesme);
+
+                if (malzeme != null && eslesme.Durum != "yok")
+                {
+                    if (!string.IsNullOrWhiteSpace(malzeme.PozNo)) pk.PozNo = malzeme.PozNo;
+                    if (!string.IsNullOrWhiteSpace(malzeme.Ad)) pk.Tanim = malzeme.Ad;
+                    if (!string.IsNullOrWhiteSpace(malzeme.Birim)) pk.Birim = malzeme.Birim;
+                    pk.BirimFiyat = malzeme.BirimFiyat;
+                    pk.Durum = eslesme.Durum;
+                }
+                else
+                {
+                    pk.Durum = "yok";
+                }
+            }
+            catch { }
+
+            return pk;
+        }
+
+        public static PanelMotorSonuc Calistir(Document belge, string katalogYolu)
+        {
+            var sonuc = new PanelMotorSonuc();
+            if (belge == null) { sonuc.Hata = "Aktif AutoCAD belgesi yok."; return sonuc; }
+
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            double birim = BirimCarpani(belge);
+            var snapshot = new OlcumSnapshot { KaynakDosya = belge.Name, CizimBirimi = BirimAdi(belge) };
+
+            var segmentler = new List<Segment>();
+            var dnListesi = new List<int>();
+            var atlanan = new List<AtlananNesne>();
+
+            try
+            {
+                using (DocumentLock kilit = belge.LockDocument())
+                using (Transaction tr = belge.Database.TransactionManager.StartOpenCloseTransaction())
+                {
+                    BlockTable bt = tr.GetObject(belge.Database.BlockTableId, OpenMode.ForRead) as BlockTable;
+                    BlockTableRecord ms = tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForRead) as BlockTableRecord;
+
+                    foreach (ObjectId id in ms)
+                    {
+                        Entity ent = tr.GetObject(id, OpenMode.ForRead, false) as Entity;
+                        if (ent == null) continue;
+
+                        if (ent is BlockReference br)
+                        {
+                            ObjectId blkId = br.IsDynamicBlock ? br.DynamicBlockTableRecord : br.BlockTableRecord;
+                            var rec = tr.GetObject(blkId, OpenMode.ForRead, false) as BlockTableRecord;
+                            string ad = rec != null ? rec.Name : "";
+                            snapshot.Nokta.Add(new BlokPoco
+                            {
+                                Handle = br.Handle.ToString(), Layer = ent.Layer, BlokAdi = ad,
+                                Konum = new Point2D(br.Position.X, br.Position.Y)
+                            });
+                            sonuc.Okunan++;
+                            continue;
+                        }
+
+                        Curve curve = ent as Curve;
+                        if (curve != null)
+                        {
+                            var segs = SegmentlereBol(curve);
+                            if (segs.Count == 0)
+                            {
+                                atlanan.Add(new AtlananNesne { Handle = ent.Handle.ToString(), EntityTipi = ent.GetType().Name, Layer = ent.Layer, Neden = "uzunluk okunamadı" });
+                                sonuc.Atlanan++;
+                                continue;
+                            }
+                            int dn = DnOku(ent.Layer);
+                            foreach (var s in segs)
+                            {
+                                segmentler.Add(s);
+                                dnListesi.Add(dn);
+                                snapshot.Lineer.Add(new BoruPoco
+                                {
+                                    Handle = ent.Handle.ToString(), Layer = ent.Layer,
+                                    Baslangic = s.Baslangic, Bitis = s.Bitis,
+                                    UzunlukM = s.Uzunluk * birim, Dn = dn > 0 ? (int?)dn : null
+                                });
+                            }
+                            sonuc.Okunan++;
+                            sonuc.ToplamUzunluk += segs.Sum(x => x.Uzunluk) * birim;
+                            continue;
+                        }
+
+                        atlanan.Add(new AtlananNesne { Handle = ent.Handle.ToString(), EntityTipi = ent.GetType().Name, Layer = ent.Layer, Neden = "ölçülemez tür" });
+                        sonuc.Atlanan++;
+                    }
+                    tr.Commit();
+                }
+                snapshot.Atlananlar = atlanan;
+                snapshot.CikarmaSuresiMs = (int)sw.ElapsedMilliseconds;
+
+                LastSnapshot = snapshot;
+                return Zincir(snapshot, segmentler, dnListesi, katalogYolu, sw, sonuc);
+            }
+            catch (Exception ex)
+            {
+                sonuc.Hata = ex.Message;
+                return sonuc;
+            }
+        }
+
+        /// <summary>
+        /// Hızlı temel analiz: eğri parçalama ve kesişim yapmadan doğrudan uzunluk/blok sayısı okur.
+        /// Büyük çizimlerde UI donmasını önler.
+        /// </summary>
+        public static PanelMotorSonuc CalistirBasit(
+            Document belge,
+            string katalogYolu,
+            IEnumerable<ObjectId> seciliIdler = null,
+            string katmanFiltresi = null,
+            bool katmanAktif = false,
+            string blokFiltresi = null,
+            bool blokAktif = false,
+            List<MalzemeKatalog> katalog = null)
+        {
+            var sonuc = new PanelMotorSonuc();
+            if (belge == null) { sonuc.Hata = "Aktif AutoCAD belgesi yok."; return sonuc; }
+
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            double birim = BirimCarpani(belge);
+            var snapshot = new OlcumSnapshot { KaynakDosya = belge.Name, CizimBirimi = BirimAdi(belge) };
+            var metinler = new List<(Point2D Konum, string Metin)>();
+
+            try
+            {
+                using (DocumentLock kilit = belge.LockDocument())
+                using (Transaction tr = belge.Database.TransactionManager.StartOpenCloseTransaction())
+                {
+                    BlockTable bt = tr.GetObject(belge.Database.BlockTableId, OpenMode.ForRead) as BlockTable;
+                    BlockTableRecord ms = tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForRead) as BlockTableRecord;
+
+                    var idSet = seciliIdler != null ? new HashSet<ObjectId>(seciliIdler) : null;
+                    IEnumerable<ObjectId> islenecekIdler = idSet != null && idSet.Count > 0 ? idSet : ms.Cast<ObjectId>();
+
+                    foreach (ObjectId id in islenecekIdler)
+                    {
+                        Entity ent = tr.GetObject(id, OpenMode.ForRead, false) as Entity;
+                        if (ent == null) continue;
+                        sonuc.Okunan++;
+
+                        if (katmanAktif && !KatmanFiltresiGecer(ent.Layer, katmanFiltresi))
+                            continue;
+
+                        if (ent is BlockReference br)
+                        {
+                            ObjectId blkId = br.IsDynamicBlock ? br.DynamicBlockTableRecord : br.BlockTableRecord;
+                            var rec = tr.GetObject(blkId, OpenMode.ForRead, false) as BlockTableRecord;
+                            string ad = rec != null ? rec.Name : "";
+                            if (blokAktif && !BlokFiltresiGecer(ad, blokFiltresi))
+                                continue;
+                            snapshot.Nokta.Add(new BlokPoco
+                            {
+                                Handle = br.Handle.ToString(), Layer = ent.Layer, BlokAdi = ad,
+                                Konum = new Point2D(br.Position.X, br.Position.Y)
+                            });
+                            continue;
+                        }
+
+                        if (ent is DBText text)
+                        {
+                            metinler.Add((new Point2D(text.Position.X, text.Position.Y), text.TextString ?? ""));
+                            sonuc.Atlanan++;
+                            continue;
+                        }
+
+                        if (ent is MText mtext)
+                        {
+                            metinler.Add((new Point2D(mtext.Location.X, mtext.Location.Y), mtext.Contents ?? ""));
+                            sonuc.Atlanan++;
+                            continue;
+                        }
+
+                        Curve curve = ent as Curve;
+                        if (curve != null)
+                        {
+                            try
+                            {
+                                var segs = SegmentlereBol(curve);
+                                if (segs.Count == 0) { sonuc.Atlanan++; continue; }
+                                int dn = DnOku(ent.Layer);
+                                double toplamL = 0.0;
+                                for (int i = 0; i < segs.Count; i++)
+                                {
+                                    var s = segs[i];
+                                    double L = s.Uzunluk * birim;
+                                    if (L <= 1e-9) continue;
+                                    toplamL += L;
+                                    snapshot.Lineer.Add(new BoruPoco
+                                    {
+                                        Handle = segs.Count == 1 ? ent.Handle.ToString() : $"{ent.Handle}-{i + 1}",
+                                        Layer = ent.Layer,
+                                        Baslangic = s.Baslangic,
+                                        Bitis = s.Bitis,
+                                        UzunlukM = L,
+                                        Dn = dn > 0 ? (int?)dn : null
+                                    });
+                                }
+                                sonuc.ToplamUzunluk += toplamL;
+                            }
+                            catch { sonuc.Atlanan++; }
+                            continue;
+                        }
+
+                        sonuc.Atlanan++;
+                    }
+                    tr.Commit();
+                }
+
+                var dnSonuc = OcDnCikar.DnAta(snapshot.Lineer, metinler, 2.0);
+                snapshot.Lineer = dnSonuc.Borular;
+                snapshot.Lineer = CiftBoruTemizle(snapshot.Lineer);
+                if (dnSonuc.AtananSayisi > 0)
+                    sonuc.Uyarilar.Add($"{dnSonuc.AtananSayisi} boruya metinden DN atandı.");
+
+                var kalemler = new List<MetrajKalemi>();
+
+                foreach (var g in snapshot.Lineer.GroupBy(b => (IsKanalLayer(b.Layer), b.Dn ?? 0, b.Layer)))
+                {
+                    bool kanal = g.Key.Item1;
+                    int dn = g.Key.Item2;
+                    double toplam = g.Sum(b => b.UzunlukM);
+                    kalemler.Add(new MetrajKalemi(
+                        kanal ? DisiplinOnek + ".KANAL" : DisiplinOnek + ".BORU",
+                        dn > 0 ? (kanal ? "Kanal DN" : "Boru DN") + dn : (kanal ? "Kanal (DN tanimsiz)" : "Boru (DN tanimsiz)"),
+                        kanal ? "Kanal" : "Boru",
+                        Math.Round(toplam, 2), "m", dn > 0 ? (int?)dn : null,
+                        g.Key.Item3, "", null, "lineer"));
+                }
+
+                foreach (var g in snapshot.Nokta.Where(b => IsVanaBlok(b.BlokAdi)).GroupBy(b => b.BlokAdi))
+                {
+                    kalemler.Add(new MetrajKalemi(
+                        DisiplinOnek + ".VANA", string.IsNullOrEmpty(g.Key) ? "Vana" : g.Key, "Vana",
+                        g.Count(), "adet", null, g.First().Layer, "", null, "nokta"));
+                }
+
+                foreach (var g in snapshot.Nokta.Where(b => !IsVanaBlok(b.BlokAdi)).GroupBy(b => b.BlokAdi))
+                {
+                    kalemler.Add(new MetrajKalemi(
+                        DisiplinOnek + ".BLOK", string.IsNullOrEmpty(g.Key) ? "Blok" : g.Key, "Ekipman",
+                        g.Count(), "adet", null, g.First().Layer, "", null, "nokta"));
+                }
+
+                sonuc.Kalemler = kalemler.Select(k => PozEslesmeliKalem(k, katalog)).ToList();
+
+                foreach (var g in sonuc.Kalemler.GroupBy(k => k.Kategori))
+                    sonuc.Ozet.Add(new PanelOzet { Kategori = g.Key, ToplamMiktar = g.Sum(k => k.Miktar) });
+
+                snapshot.Atlananlar = new List<AtlananNesne>();
+                snapshot.CikarmaSuresiMs = (int)sw.ElapsedMilliseconds;
+                LastSnapshot = snapshot;
+                LastKatalog = katalog == null ? new List<KatalogMalzeme>() : katalog.Select(m => new KatalogMalzeme
+                {
+                    PozNo = m.PozNo, Ad = m.Ad, Kategori = m.Kategori, Birim = m.Birim,
+                    BirimFiyat = m.BirimFiyat, Dn = m.Dn > 0 ? (int?)m.Dn : null,
+                    OlcumTipi = m.OlcumTipi, BlokDesenleri = m.BlokDesenleri, LayerDesenleri = m.LayerDesenleri
+                }).ToList();
+                sonuc.SureMs = sw.ElapsedMilliseconds;
+                sonuc.Uyarilar.Add("Basit mod: kesişim/fitting hesaplanmadı.");
+                return sonuc;
+            }
+            catch (Exception ex)
+            {
+                sonuc.Hata = ex.Message;
+                return sonuc;
+            }
+        }
+
+        /// <summary>
+        /// OdaOku (headless) snapshot'ından metraj üretir.
+        /// Parça geometrisi (BoruPoco.Baslangic/Bitis) yoksa yalnızca uzunluk toplamı çıkar;
+        /// kesişim/düğüm/fitting/ek yeri anlamsız olur ve bunu uyarı olarak bildirir.
+        /// </summary>
+        public static PanelMotorSonuc CalistirSnapshot(OlcumSnapshot snapshot, string katalogYolu = null)        {
+            if (snapshot == null) return new PanelMotorSonuc { Hata = "snapshot yok." };
+
+            var segmentler = new List<Segment>(snapshot.Lineer.Count);
+            var dnListesi = new List<int>(snapshot.Lineer.Count);
+
+            foreach (var b in snapshot.Lineer)
+            {
+                segmentler.Add(new Segment(b.Baslangic, b.Bitis));
+                dnListesi.Add(b.Dn.HasValue ? b.Dn.Value : 0);
+            }
+
+            LastSnapshot = snapshot;
+            var sonuc = Zincir(snapshot, segmentler, dnListesi, katalogYolu,
+                System.Diagnostics.Stopwatch.StartNew(), null);
+
+            sonuc.Okunan = snapshot.Lineer.Count + snapshot.Nokta.Count;
+            sonuc.Atlanan = snapshot.Atlananlar.Count;
+            sonuc.ToplamUzunluk = snapshot.Lineer.Sum(x => x.UzunlukM);
+
+            // Köprü uyarıları (DN tanımsız, uçsuz eğri, xref ...) zincir uyarılarının önüne gelir.
+            if (snapshot.Uyarilar != null && snapshot.Uyarilar.Count > 0)
+                sonuc.Uyarilar.InsertRange(0, snapshot.Uyarilar);
+
+            if (snapshot.Lineer.Count > 0 && segmentler.All(s => s.Uzunluk <= 1e-9))
+                sonuc.Uyarilar.Add("Geometri yok: tüm segmentler sıfır uzunlukta (uç nokta verisi eksik).");
+
+            return sonuc;
+        }
+
+        /// <summary>
+        /// Snapshot tabanlı zincir: kesişim -> düğüm -> fitting -> ek yeri -> metraj kalemleri.
+        /// AutoCAD'den bağımsızdır; hem AutoCAD içi hem OdaOku (headless) yolu buradan geçer.
+        /// </summary>
+        public static PanelMotorSonuc Zincir(
+            OlcumSnapshot snapshot,
+            List<Segment> segmentler,
+            List<int> dnListesi,
+            string katalogYolu,
+            System.Diagnostics.Stopwatch sw,
+            PanelMotorSonuc sonuc = null)
+        {
+            if (snapshot == null) return new PanelMotorSonuc { Hata = "snapshot yok." };
+            if (sonuc == null) sonuc = new PanelMotorSonuc();
+            if (segmentler == null) segmentler = new List<Segment>();
+            if (dnListesi == null) dnListesi = new List<int>();
+
+            try
+            {
+                LastKatalog = YukleKatalog(katalogYolu);
+
+                // Python _dn_hatlari: ayni koordinatli cift segmentleri DN ile birlikte tekleştir.
+                var ciftler = new List<(Segment Seg, int Dn)>();
+                for (int i = 0; i < segmentler.Count; i++)
+                    ciftler.Add((segmentler[i], i < dnListesi.Count ? dnListesi[i] : 0));
+
+                var benzersizCiftler = new List<(Segment Seg, int Dn)>();
+                foreach (var cift in ciftler)
+                {
+                    bool mevcut = false;
+                    foreach (var b in benzersizCiftler)
+                    {
+                        if ((cift.Seg.Baslangic.Distance(b.Seg.Baslangic) < 0.001 &&
+                             cift.Seg.Bitis.Distance(b.Seg.Bitis) < 0.001) ||
+                            (cift.Seg.Baslangic.Distance(b.Seg.Bitis) < 0.001 &&
+                             cift.Seg.Bitis.Distance(b.Seg.Baslangic) < 0.001))
+                        {
+                            mevcut = true;
+                            break;
+                        }
+                    }
+                    if (!mevcut) benzersizCiftler.Add(cift);
+                }
+                segmentler = benzersizCiftler.Select(x => x.Seg).ToList();
+                dnListesi = benzersizCiftler.Select(x => x.Dn).ToList();
+                snapshot.Lineer = CiftBoruTemizle(snapshot.Lineer);
+
+                // --- Zincir: kesişim -> bölme/düğümleme -> düğüm açıları ---
+                List<Segment> islenen = segmentler;
+                try
+                {
+                    double hucre = HucreBoyutu(snapshot, segmentler);
+                    var kesisimler = OcGeometri.UniformGridKesisim(segmentler, hucre);
+                    var bolunmus = OcGeometri.DugumKur(segmentler, kesisimler);
+                    if (bolunmus != null && bolunmus.Count > 0) islenen = bolunmus;
+                }
+                catch { islenen = segmentler; }
+
+                // --- Fitting dağılımı (bilgi amaçlı) ---
+                int dirsek = 0, te = 0, duz = 0;
+                try
+                {
+                    var dugumler = DugumKurma.DugumKur(islenen);
+                    var kurallar = new Dictionary<string, object>();
+                    foreach (var d in dugumler)
+                    {
+                        foreach (var k in FittingMotoru.FittingKarari(d, kurallar))
+                        {
+                            if (k.Tur == "DIRSEK") dirsek++;
+                            else if (k.Tur == "TE" || k.Tur == "MEKANIK_TE") te++;
+                            else if (k.Tur == "DUZ_HAT") duz++;
+                        }
+                    }
+                    sonuc.Uyarilar.Add("Fitting: DIRSEK=" + dirsek + " TE=" + te + " DUZ_HAT=" + duz);
+                }
+                catch (Exception fx) { sonuc.Uyarilar.Add("Fitting atlandı: " + fx.Message); }
+
+                // --- Ek yeri + manşon (bilgi amaçlı) ---
+                int toplamManSon = 0;
+                try
+                {
+                    var hatlar = EkYeriMotoru.HatlaraGrupla(segmentler, dnListesi);
+                    var ek = EkYeriMotoru.EkYeriHesapla(hatlar);
+                    toplamManSon = ek.ToplamManSon;
+                    sonuc.Uyarilar.Add("Ek yeri: " + ek.ToplamEkYeri + " adet, manşon: " + ek.ToplamManSon + " adet (" + ek.HatSayisi + " hat)");
+                }
+                catch (Exception ex) { sonuc.Uyarilar.Add("Ek yeri atlandı: " + ex.Message); }
+
+                // --- Metraj kalemleri: kanal/boru (DN bazlı) + vana (çap eşleme) + ekipman + manşon ---
+                var kalemler = new List<MetrajKalemi>();
+
+                // Boru vs Kanal ayrımı (katman adına göre)
+                foreach (var g in snapshot.Lineer.GroupBy(l => IsKanalLayer(l.Layer) ? "Kanal" : "Boru"))
+                {
+                    bool kanal = g.Key == "Kanal";
+                    foreach (var byDn in g.GroupBy(l => l.Dn ?? 0))
+                    {
+                        double toplam = byDn.Sum(l => l.UzunlukM);
+                        int dn = byDn.Key;
+                        kalemler.Add(new MetrajKalemi(
+                            kanal ? DisiplinOnek + ".KANAL" : DisiplinOnek + ".BORU",
+                            dn > 0 ? (kanal ? "Kanal DN" : "Boru DN") + dn : (kanal ? "Kanal (DN tanimsiz)" : "Boru (DN tanimsiz)"),
+                            g.Key, Math.Round(toplam, 2), "m", dn > 0 ? (int?)dn : null,
+                            kanal ? "kanal" : "boru", "", null, "lineer"));
+                    }
+                }
+
+                // Vana blokları: en yakın borudan DN ata
+                foreach (var g in snapshot.Nokta.Where(b => IsVanaBlok(b.BlokAdi)).GroupBy(b => b.BlokAdi))
+                {
+                    int dn = VanaDnAta(g.First(), snapshot.Lineer);
+                    kalemler.Add(new MetrajKalemi(
+                        DisiplinOnek + ".VANA", string.IsNullOrEmpty(g.Key) ? "Vana" : g.Key, "Vana",
+                        g.Count(), "adet", dn > 0 ? (int?)dn : null, g.First().Layer, "", null, "nokta"));
+                }
+
+                // Diğer ekipman blokları (vana dışı)
+                foreach (var g in snapshot.Nokta.Where(b => !IsVanaBlok(b.BlokAdi)).GroupBy(b => b.BlokAdi))
+                {
+                    kalemler.Add(new MetrajKalemi(
+                        DisiplinOnek + ".BLOK", string.IsNullOrEmpty(g.Key) ? "Blok" : g.Key, "Ekipman",
+                        g.Count(), "adet", null, g.First().Layer, "", null, "nokta"));
+                }
+
+                // Manşon (toplu)
+                if (toplamManSon > 0)
+                    kalemler.Add(new MetrajKalemi(
+                        DisiplinOnek + ".MANSON", "Manşon", "Bağlantı", toplamManSon, "adet", null, "fitting", "", null, "fitting"));
+
+                sonuc.Kalemler = kalemler.Select(k => new PanelKalem
+                {
+                    PozNo = k.PozNo ?? "", Tanim = k.Ad, Kategori = k.Kategori, Birim = k.Birim,
+                    Miktar = k.Miktar, Dn = k.Dn, Durum = "tam", Kaynak = k.OlcumTipi
+                }).ToList();
+
+                foreach (var g in sonuc.Kalemler.GroupBy(k => k.Kategori))
+                    sonuc.Ozet.Add(new PanelOzet { Kategori = g.Key, ToplamMiktar = g.Sum(k => k.Miktar) });
+
+                sonuc.SureMs = sw.ElapsedMilliseconds;
+                return sonuc;
+            }
+            catch (Exception ex)
+            {
+                sonuc.Hata = ex.Message;
+                return sonuc;
+            }
+        }
+
+        /// <summary>
+        /// Curve'ü Python DxfAdapter kurallarına sadık olarak segmentlere böler.
+        /// LINE: 1 segment; POLYLINE: her köşe arası 1 segment;
+        /// ARC: 4-32 kiriş; CIRCLE: 16 kiriş; diğerleri: uç noktalar arası 1 segment.
+        /// </summary>
+        private static List<Segment> SegmentlereBol(Curve curve)
+        {
+            var segs = new List<Segment>();
+            try
+            {
+                if (curve is Line line)
+                {
+                    segs.Add(new Segment(
+                        new Point2D(line.StartPoint.X, line.StartPoint.Y),
+                        new Point2D(line.EndPoint.X, line.EndPoint.Y)));
+                    return segs;
+                }
+
+                if (curve is Polyline poly)
+                {
+                    for (int i = 0; i < poly.NumberOfVertices - 1; i++)
+                    {
+                        Point3d p1 = poly.GetPoint3dAt(i);
+                        Point3d p2 = poly.GetPoint3dAt(i + 1);
+                        segs.Add(new Segment(new Point2D(p1.X, p1.Y), new Point2D(p2.X, p2.Y)));
+                    }
+                    if (poly.Closed && poly.NumberOfVertices > 2)
+                    {
+                        Point3d p1 = poly.GetPoint3dAt(poly.NumberOfVertices - 1);
+                        Point3d p2 = poly.GetPoint3dAt(0);
+                        segs.Add(new Segment(new Point2D(p1.X, p1.Y), new Point2D(p2.X, p2.Y)));
+                    }
+                    return segs;
+                }
+
+                if (curve is Arc arc)
+                {
+                    double span = (arc.EndAngle - arc.StartAngle) % (2.0 * Math.PI);
+                    if (span <= 1e-9) span = 2.0 * Math.PI;
+                    double yayUzunluk = arc.Radius * span;
+                    int n = Math.Max(4, Math.Min(32, (int)Math.Round(yayUzunluk / 0.3)));
+                    if (n <= 0) n = 8;
+                    for (int i = 0; i < n; i++)
+                    {
+                        double t1 = arc.StartAngle + span * i / n;
+                        double t2 = arc.StartAngle + span * (i + 1) / n;
+                        Point3d p1 = arc.Center + new Vector3d(Math.Cos(t1) * arc.Radius, Math.Sin(t1) * arc.Radius, 0);
+                        Point3d p2 = arc.Center + new Vector3d(Math.Cos(t2) * arc.Radius, Math.Sin(t2) * arc.Radius, 0);
+                        segs.Add(new Segment(new Point2D(p1.X, p1.Y), new Point2D(p2.X, p2.Y)));
+                    }
+                    return segs;
+                }
+
+                if (curve is Circle circle)
+                {
+                    const int n = 16;
+                    for (int i = 0; i < n; i++)
+                    {
+                        double t1 = 2.0 * Math.PI * i / n;
+                        double t2 = 2.0 * Math.PI * (i + 1) / n;
+                        Point3d p1 = circle.Center + new Vector3d(Math.Cos(t1) * circle.Radius, Math.Sin(t1) * circle.Radius, 0);
+                        Point3d p2 = circle.Center + new Vector3d(Math.Cos(t2) * circle.Radius, Math.Sin(t2) * circle.Radius, 0);
+                        segs.Add(new Segment(new Point2D(p1.X, p1.Y), new Point2D(p2.X, p2.Y)));
+                    }
+                    return segs;
+                }
+
+                Point3d start = curve.StartPoint;
+                Point3d end = curve.EndPoint;
+                segs.Add(new Segment(new Point2D(start.X, start.Y), new Point2D(end.X, end.Y)));
+            }
+            catch
+            {
+                // Ölçülemez eğri/curve — atla.
+            }
+            return segs;
+        }
+
+        private static double HucreBoyutu(OlcumSnapshot snapshot, List<Segment> segler)
+        {
+            // Python main.py: uniform_grid_kesişim(..., hücre_boyutu=2.0) — metre cinsinden.
+            double birim = 0.01;
+            switch (snapshot?.CizimBirimi)
+            {
+                case "mm": birim = 0.001; break;
+                case "cm": birim = 0.01; break;
+                case "m": birim = 1.0; break;
+                case "in": birim = 0.0254; break;
+                case "ft": birim = 0.3048; break;
+                case "km": birim = 1000.0; break;
+            }
+            return 2.0 / birim;
+        }
+
+        private static List<BoruPoco> CiftBoruTemizle(List<BoruPoco> borular)
+        {
+            if (borular == null || borular.Count == 0)
+                return new List<BoruPoco>();
+
+            var benzersiz = new List<BoruPoco>();
+            foreach (var boru in borular)
+            {
+                bool mevcut = false;
+                foreach (var b in benzersiz)
+                {
+                    if ((boru.Baslangic.Distance(b.Baslangic) < 0.001 &&
+                         boru.Bitis.Distance(b.Bitis) < 0.001) ||
+                        (boru.Baslangic.Distance(b.Bitis) < 0.001 &&
+                         boru.Bitis.Distance(b.Baslangic) < 0.001))
+                    {
+                        mevcut = true;
+                        break;
+                    }
+                }
+                if (!mevcut) benzersiz.Add(boru);
+            }
+            return benzersiz;
+        }
+
+        private static bool KatmanFiltresiGecer(string layer, string filtre)
+        {
+            if (string.IsNullOrWhiteSpace(filtre)) return true;
+            var desenler = filtre.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToArray();
+            if (desenler.Length == 0) return true;
+            return desenler.Any(d => WildcardEsles(d, layer));
+        }
+
+        private static bool BlokFiltresiGecer(string blokAdi, string filtre)
+        {
+            if (string.IsNullOrWhiteSpace(filtre)) return true;
+            var desenler = filtre.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToArray();
+            if (desenler.Length == 0) return true;
+            return desenler.Any(d => WildcardEsles(d, blokAdi));
+        }
+
+        private static bool WildcardEsles(string desen, string deger)
+        {
+            if (string.IsNullOrEmpty(desen)) return false;
+            string ifade = Regex.Escape(desen).Replace("\\*", ".*").Replace("\\?", ".");
+            return Regex.IsMatch(deger ?? "", ifade, RegexOptions.IgnoreCase);
+        }
+
+        private static int DnOku(string metin)
+        {
+            return OcDnCikar.MetindenDn(metin) ?? 0;
+        }
+
+        private static readonly string[] KanalAnahtar = { "KANA", "KANAL", "GALV", "HAV", "DUCT", "HAVAND", "HAVALAND" };
+        private static readonly string[] VanaAnahtar = { "VANA", "VALVE", "GATE", "BUTTERFLY", "KURESEL", "PISTON", "SURGULU", "CEKVALF", "CHECK", "BALL", "VAN" };
+
+        private static bool IsKanalLayer(string layer)
+        {
+            if (string.IsNullOrEmpty(layer)) return false;
+            foreach (var k in KanalAnahtar)
+                if (layer.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
+        }
+
+        private static bool IsVanaBlok(string blokAdi)
+        {
+            if (string.IsNullOrEmpty(blokAdi)) return false;
+            foreach (var v in VanaAnahtar)
+                if (blokAdi.IndexOf(v, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
+        }
+
+        /// <summary>Vana bloğuna en yakın borudan DN atar (eşleşme yoksa 0).</summary>
+        private static int VanaDnAta(BlokPoco vana, List<BoruPoco> borular)
+        {
+            int enYakinDn = 0;
+            double enKucuk = double.MaxValue;
+            foreach (var b in borular)
+            {
+                if (!b.Dn.HasValue || b.Dn.Value <= 0) continue;
+                double midX = (b.Baslangic.X + b.Bitis.X) / 2.0;
+                double midY = (b.Baslangic.Y + b.Bitis.Y) / 2.0;
+                double d = Math.Sqrt((vana.Konum.X - midX) * (vana.Konum.X - midX) + (vana.Konum.Y - midY) * (vana.Konum.Y - midY));
+                if (d < enKucuk) { enKucuk = d; enYakinDn = b.Dn.Value; }
+            }
+            return enYakinDn;
+        }
+
+        private static double BirimCarpani(Document belge)
+        {
+            try
+            {
+                int ins = Convert.ToInt32(Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("INSUNITS"), CultureInfo.InvariantCulture);
+                // Python DxfAdapter._birim_katsayisi ile ayni tablo.
+                switch (ins)
+                {
+                    case 0: return 1.0;      // unitless
+                    case 1: return 0.0254;   // in
+                    case 2: return 0.3048;   // ft
+                    case 3: return 0.001;    // mm
+                    case 4: return 0.01;     // cm
+                    case 5: return 1.0;      // m
+                    case 6: return 1000.0;   // km
+                    default: return 0.001;
+                }
+            }
+            catch { return 0.001; }
+        }
+
+        private static string BirimAdi(Document belge)
+        {
+            try
+            {
+                int ins = Convert.ToInt32(Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("INSUNITS"), CultureInfo.InvariantCulture);
+                switch (ins)
+                {
+                    case 0: return "unitless";
+                    case 1: return "in";
+                    case 2: return "ft";
+                    case 3: return "mm";
+                    case 4: return "cm";
+                    case 5: return "m";
+                    case 6: return "km";
+                    default: return "mm";
+                }
+            }
+            catch { return "mm"; }
+        }
+    }
+}

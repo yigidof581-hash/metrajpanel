@@ -1,0 +1,26 @@
+{
+  "SchemaVersion": 1,
+  "TesisatTipi": "Izolasyon",
+  "MaksBoruBoyu": 6000.0,
+  "LayerDesenleri": ["*IZOLASYON*", "*YALITIM*", "*INSULATION*", "*IZO*", "*VANA*", "*KELEPCE*", "*ASKI*", "*JANT*", "*FLANS*"],
+  "FittingBlokDesenleri": ["*"],
+  "BagliEkipmanlar": [
+    { "Kod": "IZ-BANT-ONERI", "Ad": "İzolasyon Bandı", "Kategori": "Yardımcı Malzeme", "HesapTuru": "BoruMetreCarpani", "Deger": 0.15, "Birim": "rulo", "BirimFiyat": 0.0, "Aciklama": "İzolasyon metresine göre geçici sarf önerisi." },
+    { "Kod": "IZ-YAPISTIRICI-ONERI", "Ad": "İzolasyon Yapıştırıcısı", "Kategori": "Yardımcı Malzeme", "HesapTuru": "BoruMetreCarpani", "Deger": 0.05, "Birim": "kg", "BirimFiyat": 0.0, "Aciklama": "İzolasyon metresine göre geçici sarf önerisi." }
+  ],
+  "Katsayilar": { "FirePayi": 1.05 },
+  "Malzemeler": [
+    { "Kod": "IZ-HAT", "Ad": "İzolasyon Hattı", "Kategori": "İzolasyon", "Aciklama": "Çizgisel izolasyon toplamı", "NesneTuru": "Boru", "EslesmeDeseni": "*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IZ-SOGUK-HAT", "Ad": "Soğuk Hat İzolasyonu", "Kategori": "İzolasyon", "Aciklama": "Soğuk su/yoğuşma önleme izolasyonu", "NesneTuru": "Boru", "EslesmeDeseni": "*SOGUK*IZOLASYON*|*COLD*INSULATION*|*SOGUK*YALITIM*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IZ-SICAK-HAT", "Ad": "Sıcak Hat İzolasyonu", "Kategori": "İzolasyon", "Aciklama": "Sıcak su/ısı kaybı önleme izolasyonu", "NesneTuru": "Boru", "EslesmeDeseni": "*SICAK*IZOLASYON*|*HOT*INSULATION*|*SICAK*YALITIM*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IZ-DIRSEK", "Ad": "İzolasyon Dirsek Parçası", "Kategori": "İzolasyon", "Aciklama": "Dirsek izolasyon parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*IZOLASYON*DIRSEK*|*INSULATION*ELBOW*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IZ-VANA", "Ad": "Vana İzolasyon Ceketi", "Kategori": "İzolasyon", "Aciklama": "Sökülebilir vana izolasyonu", "NesneTuru": "Blok", "EslesmeDeseni": "*VANA*IZOLASYON*|*VALVE*JACKET*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IZ-FLANS", "Ad": "Flanş İzolasyon Ceketi", "Kategori": "İzolasyon", "Aciklama": "Sökülebilir flanş izolasyonu", "NesneTuru": "Blok", "EslesmeDeseni": "*FLANS*IZOLASYON*|*FLANGE*JACKET*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IZ-KALIN-20", "Ad": "20mm İzolasyon", "Kategori": "İzolasyon", "Aciklama": "20mm kalınlıkta izolasyon (DN15-32)", "NesneTuru": "Boru", "EslesmeDeseni": "*IZOLASYON*20*|*20MM*INSULATION*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IZ-KALIN-30", "Ad": "30mm İzolasyon", "Kategori": "İzolasyon", "Aciklama": "30mm kalınlıkta izolasyon (DN40-65)", "NesneTuru": "Boru", "EslesmeDeseni": "*IZOLASYON*30*|*30MM*INSULATION*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IZ-KALIN-50", "Ad": "50mm İzolasyon", "Kategori": "İzolasyon", "Aciklama": "50mm kalınlıkta izolasyon (DN80+)", "NesneTuru": "Boru", "EslesmeDeseni": "*IZOLASYON*50*|*50MM*INSULATION*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IZ-KAUÇUK", "Ad": "Kauçuk İzolasyon", "Kategori": "İzolasyon", "Aciklama": "Elastomerik kauçuk izolasyon", "NesneTuru": "Boru", "EslesmeDeseni": "*KAUCUK*IZOLASYON*|*RUBBER*INSULATION*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IZ-TAS-YUNU", "Ad": "Taş Yünü İzolasyon", "Kategori": "İzolasyon", "Aciklama": "Taş yünü izolasyon (yüksek sıcaklık)", "NesneTuru": "Boru", "EslesmeDeseni": "*TAS*YUNU*IZOLASYON*|*ROCK*WOOL*INSULATION*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IZ-MANUEL", "Ad": "Manuel İzolasyon Parçası", "Kategori": "İzolasyon", "Aciklama": "Projeye özel elle tanımlanan izolasyon", "NesneTuru": "Blok", "EslesmeDeseni": "*IZ*MANUEL*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 }
+  ]
+}

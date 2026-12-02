@@ -1,0 +1,40 @@
+{
+  "SchemaVersion": 1,
+  "TesisatTipi": "PVC",
+  "MaksBoruBoyu": 3000.0,
+  "LayerDesenleri": ["*PVC*", "*VANA*", "*KELEPCE*", "*ASKI*", "*JANT*", "*FLANS*"],
+  "FittingBlokDesenleri": ["*"],
+  "BagliEkipmanlar": [
+    { "Kod": "PVC-ASKI-ONERI", "Ad": "PVC Boru Kelepçesi", "Kategori": "Askı", "HesapTuru": "BoruMetreAraligi", "Deger": 2.0, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "Varsayılan 2 metre aralık; sahaya göre düzenlenebilir." },
+    { "Kod": "PVC-KOVAN-ONERI", "Ad": "PVC Geçiş Kovanı", "Kategori": "Yardımcı Parça", "HesapTuru": "BoruMetreCarpani", "Deger": 0.05, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "Her boru metresi için oranlı geçiş kovanı önerisi." }
+  ],
+  "Katsayilar": { "FirePayi": 1.03 },
+  "Malzemeler": [
+    { "Kod": "PVC-BORU", "Ad": "PVC Boru", "Kategori": "Boru", "Aciklama": "PVC boru toplamı", "NesneTuru": "Boru", "EslesmeDeseni": "*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-MANSON", "Ad": "PVC Manşon", "Kategori": "Bağlantı", "Aciklama": "Düz boru birleştirme parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*MANSON*|*PVC*SOCKET*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-KAYAR-MANSON", "Ad": "PVC Kayar Manşon", "Kategori": "Bağlantı", "Aciklama": "Tamir ve kayar bağlantı parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*KAYAR*MANSON*|*PVC*SLIP*COUPLING*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-DIRSEK-87", "Ad": "PVC Dirsek 87°", "Kategori": "Dirsek", "Aciklama": "87 derece PVC dirsek", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*DIRSEK*87*|*PVC*ELBOW*87*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-DIRSEK-45", "Ad": "PVC Dirsek 45°", "Kategori": "Dirsek", "Aciklama": "45 derece PVC dirsek", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*DIRSEK*45*|*PVC*ELBOW*45*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-DIRSEK-30", "Ad": "PVC Dirsek 30°", "Kategori": "Dirsek", "Aciklama": "30 derece PVC dirsek", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*DIRSEK*30*|*PVC*ELBOW*30*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-DIRSEK-15", "Ad": "PVC Dirsek 15°", "Kategori": "Dirsek", "Aciklama": "15 derece PVC dirsek", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*DIRSEK*15*|*PVC*ELBOW*15*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-CATAL-TEK", "Ad": "PVC Tek Çatal", "Kategori": "Çatal", "Aciklama": "Tek branşlı atık su çatalı", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*TEK*CATAL*|*PVC*SINGLE*WYE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-CATAL-CIFT", "Ad": "PVC Çift Çatal", "Kategori": "Çatal", "Aciklama": "Çift branşlı atık su çatalı", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*CIFT*CATAL*|*PVC*DOUBLE*WYE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-TE", "Ad": "PVC Te", "Kategori": "Te", "Aciklama": "PVC branşman te parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC_TE_*|*PVC-TE-*|*PVC*SANITARY*TEE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-RED", "Ad": "PVC Redüksiyon", "Kategori": "Redüksiyon", "Aciklama": "PVC çap geçiş parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*REDUKSIYON*|*PVC*REDUCER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-RED-EKSANTRIK", "Ad": "PVC Eksantrik Redüksiyon", "Kategori": "Redüksiyon", "Aciklama": "Eksantrik PVC çap geçişi", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*EKSANTRIK*RED*|*PVC*ECCENTRIC*REDUCER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-RAKOR", "Ad": "PVC Rakor", "Kategori": "Bağlantı", "Aciklama": "Sökülebilir PVC bağlantısı", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*RAKOR*|*PVC*UNION*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-NIPEL", "Ad": "PVC Nipel", "Kategori": "Bağlantı", "Aciklama": "PVC bağlantı nipeli", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*NIPEL*|*PVC*NIPPLE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-FLANS", "Ad": "PVC Flanş", "Kategori": "Flanş", "Aciklama": "PVC flanş bağlantısı", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*FLANS*|*PVC*FLANGE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-KOR-TAPA", "Ad": "PVC Kör Tapa", "Kategori": "Bağlantı", "Aciklama": "PVC hat sonu kapatma parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*KOR*TAPA*|*PVC*END*CAP*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-TEMIZLEME", "Ad": "PVC Temizleme Kapağı", "Kategori": "Bakım", "Aciklama": "Atık su hattı temizleme kapağı", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*TEMIZLEME*|*PVC*CLEANOUT*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-SIFON", "Ad": "PVC Sifon", "Kategori": "Sifon", "Aciklama": "Koku önleyici sifon", "NesneTuru": "Blok", "EslesmeDeseni": "*PVC*SIFON*|*PVC*TRAP*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-CEKVALF", "Ad": "PVC Çek Valf", "Kategori": "Vana", "Aciklama": "Tek yönlü akış elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*PVC*CEK*VALF*|*PVC*CHECK*VALVE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-YER-SUZGECI", "Ad": "Yer Süzgeci", "Kategori": "Süzgeç", "Aciklama": "Zemin drenaj süzgeci", "NesneTuru": "Blok", "EslesmeDeseni": "*YER*SUZGEC*|*FLOOR*DRAIN*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-YAGMUR-SUZGECI", "Ad": "Yağmur Süzgeci", "Kategori": "Süzgeç", "Aciklama": "Çatı yağmur suyu süzgeci", "NesneTuru": "Blok", "EslesmeDeseni": "*YAGMUR*SUZGEC*|*ROOF*DRAIN*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-HAVALANDIRMA-SAPKASI", "Ad": "Havalandırma Şapkası", "Kategori": "Havalandırma", "Aciklama": "Pis su kolon havalandırma başlığı", "NesneTuru": "Blok", "EslesmeDeseni": "*HAVALANDIRMA*SAPKA*|*VENT*CAP*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-KELEPCE", "Ad": "PVC Boru Kelepçesi", "Kategori": "Askı", "Aciklama": "PVC boru sabitleme elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*PVC*KELEPCE*|*PVC*CLAMP*|*PVC*HANGER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-GECIS-CONTALI", "Ad": "PVC Contalı Geçiş Adaptörü", "Kategori": "Adaptör", "Aciklama": "Contalı sistem geçiş parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*CONTALI*GECIS*|*PVC*RUBBER*ADAPTER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-GECIS-DISLI", "Ad": "PVC Dişli Geçiş Adaptörü", "Kategori": "Adaptör", "Aciklama": "PVC'den dişli bağlantıya geçiş", "NesneTuru": "Fitting", "EslesmeDeseni": "*PVC*DISLI*GECIS*|*PVC*THREADED*ADAPTER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PVC-MANUEL", "Ad": "Manuel PVC Parçası", "Kategori": "Manuel", "Aciklama": "Projeye özel elle tanımlanan parça", "NesneTuru": "Blok", "EslesmeDeseni": "*PVC*MANUEL*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 }
+  ]
+}

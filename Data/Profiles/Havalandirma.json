@@ -1,0 +1,28 @@
+{
+  "SchemaVersion": 1,
+  "TesisatTipi": "Havalandirma",
+  "MaksBoruBoyu": 6000.0,
+  "LayerDesenleri": ["*HAVALANDIRMA*", "*KANAL*", "*HVAC*", "*DUCT*", "*VANA*", "*KELEPCE*", "*ASKI*", "*JANT*", "*FLANS*"],
+  "FittingBlokDesenleri": ["*"],
+  "BagliEkipmanlar": [
+    { "Kod": "HV-ASKI-ONERI", "Ad": "Kanal Askı Takımı", "Kategori": "Askı", "HesapTuru": "BoruMetreAraligi", "Deger": 2.5, "Birim": "takım", "BirimFiyat": 0.0, "Aciklama": "Çizgisel kanal temsilinde varsayılan 2,5 metre aralık." },
+    { "Kod": "HV-IZOLASYON-ONERI", "Ad": "Kanal İzolasyonu", "Kategori": "İzolasyon", "HesapTuru": "BoruMetreCarpani", "Deger": 1.0, "Birim": "m2", "BirimFiyat": 0.0, "Aciklama": "Kanal çevresi bilinmiyorsa metre bazlı geçici öneri; elle düzeltilmelidir." },
+    { "Kod": "HV-CO-SENSOR", "Ad": "CO Sensörü", "Kategori": "Sensör", "HesapTuru": "AlanCarpani", "Deger": 0.01, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "100 m²'ye 1 CO sensörü (otoparklar için)." },
+    { "Kod": "HV-MENFEZ-HESAP", "Ad": "Menfez / Difüzör", "Kategori": "Terminal", "HesapTuru": "AlanCarpani", "Deger": 0.12, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "n = 0.12 × A(m²) formülü ile hesaplanır." }
+  ],
+  "Katsayilar": { "FirePayi": 1.05 },
+  "Malzemeler": [
+    { "Kod": "HV-KANAL", "Ad": "Havalandırma Kanalı", "Kategori": "Kanal", "Aciklama": "Çizgisel kanal toplamı", "NesneTuru": "Boru", "EslesmeDeseni": "*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "HV-DIRSEK", "Ad": "Kanal Dirseği", "Kategori": "Dirsek", "Aciklama": "Kanal yön değişim parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*DIRSEK*|*ELBOW*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "HV-TE", "Ad": "Kanal Te", "Kategori": "Te", "Aciklama": "Kanal branşman parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*_TE_*|*-TE-*|*TEE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "HV-RED", "Ad": "Kanal Redüksiyonu", "Kategori": "Redüksiyon", "Aciklama": "Kesit geçiş parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*REDUKSIYON*|*TRANSITION*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "HV-DAMPER", "Ad": "Hava Damperi", "Kategori": "Ekipman", "Aciklama": "Kanal kontrol elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*DAMPER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "HV-YANGIN-DAMPERI", "Ad": "Yangın Damperi", "Kategori": "Ekipman", "Aciklama": "Yangın kesici kanal damperi", "NesneTuru": "Blok", "EslesmeDeseni": "*YANGIN*DAMPER*|*FIRE*DAMPER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "HV-PISLIK-DAMPERI", "Ad": "Pislik / Susturucu Damperi", "Kategori": "Ekipman", "Aciklama": "Susturucu / sessiz kanal elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*SUSTURUCU*|*SILENCER*|*ATTENUATOR*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "HV-MENFEZ", "Ad": "Menfez / Difüzör", "Kategori": "Terminal", "Aciklama": "Hava dağıtım elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*MENFEZ*|*DIFUZOR*|*DIFFUSER*|*GRILLE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "HV-CO-SENSORU", "Ad": "CO Sensörü", "Kategori": "Sensör", "Aciklama": "Otopark karbonmonoksit sensörü", "NesneTuru": "Blok", "EslesmeDeseni": "*CO*SENSOR*|*CO*SENSÖR*|*CARBON*MONOXIDE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "HV-SOGUK-KANAL", "Ad": "Soğuk Kanal", "Kategori": "Kanal", "Aciklama": "Soğuk hava kanalı", "NesneTuru": "Boru", "EslesmeDeseni": "*SOGUK*KANAL*|*COLD*DUCT*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "HV-SICAK-KANAL", "Ad": "Sıcak Kanal", "Kategori": "Kanal", "Aciklama": "Sıcak hava kanalı", "NesneTuru": "Boru", "EslesmeDeseni": "*SICAK*KANAL*|*HOT*DUCT*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "HV-MANUEL", "Ad": "Manuel Havalandırma Parçası", "Kategori": "Manuel", "Aciklama": "Projeye özel elle tanımlanan parça", "NesneTuru": "Blok", "EslesmeDeseni": "*HV*MANUEL*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 }
+  ]
+}

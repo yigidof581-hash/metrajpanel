@@ -1,0 +1,30 @@
+{
+  "SchemaVersion": 1,
+  "TesisatTipi": "AtikSuDrenaj",
+  "MaksBoruBoyu": 3000.0,
+  "LayerDesenleri": ["*ATIK_SU*", "*PIS_SU*", "*PİS_SU*", "*DRENAJ*", "*WASTE*", "*DRAIN*", "*VANA*", "*KELEPCE*", "*ASKI*", "*JANT*", "*FLANS*"],
+  "FittingBlokDesenleri": ["*"],
+  "BagliEkipmanlar": [
+    { "Kod": "AS-ASKI-ONERI", "Ad": "Atık Su Boru Kelepçesi", "Kategori": "Askı", "HesapTuru": "BoruMetreAraligi", "Deger": 2.0, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "Varsayılan 2 metre aralık." },
+    { "Kod": "AS-TEMIZLEME-ONERI", "Ad": "Temizleme Kapağı", "Kategori": "Bakım", "HesapTuru": "BoruMetreCarpani", "Deger": 0.03, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "Hat boyuna göre kontrol amaçlı öneri." }
+  ],
+  "Katsayilar": { "FirePayi": 1.03 },
+  "Malzemeler": [
+    { "Kod": "AS-BORU", "Ad": "Atık Su / Drenaj Borusu", "Kategori": "Boru", "Aciklama": "Atık su boru toplamı", "NesneTuru": "Boru", "EslesmeDeseni": "*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "AS-MANSON", "Ad": "Atık Su Manşonu", "Kategori": "Bağlantı", "Aciklama": "Düz boru birleştirme parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*MANSON*|*SOCKET*|*COUPLING*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "AS-DIRSEK-87", "Ad": "Atık Su Dirseği 87°", "Kategori": "Dirsek", "Aciklama": "87 derece atık su dirseği", "NesneTuru": "Fitting", "EslesmeDeseni": "*DIRSEK*87*|*ELBOW*87*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "AS-DIRSEK-45", "Ad": "Atık Su Dirseği 45°", "Kategori": "Dirsek", "Aciklama": "45 derece atık su dirseği", "NesneTuru": "Fitting", "EslesmeDeseni": "*DIRSEK*45*|*ELBOW*45*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "AS-DIRSEK-30", "Ad": "Atık Su Dirseği 30°", "Kategori": "Dirsek", "Aciklama": "30 derece atık su dirseği", "NesneTuru": "Fitting", "EslesmeDeseni": "*DIRSEK*30*|*ELBOW*30*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "AS-DIRSEK-15", "Ad": "Atık Su Dirseği 15°", "Kategori": "Dirsek", "Aciklama": "15 derece atık su dirseği", "NesneTuru": "Fitting", "EslesmeDeseni": "*DIRSEK*15*|*ELBOW*15*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "AS-CATAL-TEK", "Ad": "Atık Su Tek Çatal", "Kategori": "Çatal", "Aciklama": "Tek branşlı atık su çatalı (Wye)", "NesneTuru": "Fitting", "EslesmeDeseni": "*TEK*CATAL*|*SINGLE*WYE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "AS-CATAL-CIFT", "Ad": "Atık Su Çift Çatal", "Kategori": "Çatal", "Aciklama": "Çift branşlı atık su çatalı", "NesneTuru": "Fitting", "EslesmeDeseni": "*CIFT*CATAL*|*DOUBLE*WYE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "AS-TE", "Ad": "Atık Su Te", "Kategori": "Te", "Aciklama": "Atık su branşman te parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*TE*|*TEE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "AS-RED", "Ad": "Atık Su Redüksiyonu", "Kategori": "Redüksiyon", "Aciklama": "Çap geçiş parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*REDUKSIYON*|*REDUCER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "AS-TEMIZLEME", "Ad": "Atık Su Temizleme Kapağı", "Kategori": "Bakım", "Aciklama": "Atık su hattı temizleme kapağı", "NesneTuru": "Fitting", "EslesmeDeseni": "*TEMIZLEME*|*CLEANOUT*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "AS-SIFON", "Ad": "Atık Su Sifonu", "Kategori": "Sifon", "Aciklama": "Koku önleyici sifon", "NesneTuru": "Blok", "EslesmeDeseni": "*SIFON*|*TRAP*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "AS-SUZGEC", "Ad": "Yer / Drenaj Süzgeci", "Kategori": "Süzgeç", "Aciklama": "Drenaj toplama elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*SUZGEC*|*DRAIN*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "AS-HAVALANDIRMA-SAPKASI", "Ad": "Havalandırma Şapkası", "Kategori": "Havalandırma", "Aciklama": "Pis su kolon havalandırma başlığı", "NesneTuru": "Blok", "EslesmeDeseni": "*HAVALANDIRMA*SAPKA*|*VENT*CAP*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "AS-KELEPCE", "Ad": "Atık Su Boru Kelepçesi", "Kategori": "Askı", "Aciklama": "Atık su boru sabitleme elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*KELEPCE*|*CLAMP*|*HANGER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "AS-MANUEL", "Ad": "Manuel Atık Su Parçası", "Kategori": "Manuel", "Aciklama": "Projeye özel elle tanımlanan parça", "NesneTuru": "Blok", "EslesmeDeseni": "*MANUEL*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 }
+  ]
+}

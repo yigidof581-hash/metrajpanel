@@ -1,0 +1,53 @@
+# --- Derleme çıktıları ---
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+*.dll
+*.pdb
+*.exe
+*.cache
+*.binlog
+*.tlog
+*.lastbuildstate
+
+# --- NuGet ---
+packages/
+*.nupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# --- Kullanıcı / VS ---
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# --- Geçici / test çıktıları ---
+Temp/
+tmp/
+*.log
+TestResult*.xml
+test-results/
+
+# --- Yedekler (yerel) ---
+*.yedek
+*.yedek-*
+*.bak
+*.orig
+
+# --- Veri / gizli ---
+*.env
+.env
+appsettings.*.local.json
+kutuphane_favorileri.json
+
+# --- OS ---
+Thumbs.db
+Desktop.ini
+.DS_Store

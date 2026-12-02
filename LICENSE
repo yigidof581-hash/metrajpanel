@@ -1,0 +1,21 @@
+SPDX-License-Identifier: AGPL-3.0-only
+
+MetrajPanel — AutoCAD 2021 (C# / WPF) metraj ve keşif eklentisi
+Copyright (c) 2026 Furkan (yigidof581@gmail.com)
+
+Bu proje GNU Affero General Public License v3.0 (AGPL-3.0) ile lisanslanmıştır.
+
+Sebep: `Core/OcPort/` altındaki 8 dosya, AGPL-3.0 lisanslı
+OpenConstructionERP / DataDrivenConstruction kaynaklarından port edilmiştir
+(bkz. THIRD-PARTY-NOTICES.md). AGPL, türev eserlerin aynı lisansla
+dağıtılmasını şart koştuğu için projenin tamamı AGPL-3.0'dır.
+
+Telif hakları korunur:
+  - Dosya başlıklarındaki upstream telif notları silinmez.
+  - Bu dosyadaki telif notu korunur.
+  - THIRD-PARTY-NOTICES.md'deki kaynak listesi korunur.
+
+Tam lisans metni: https://www.gnu.org/licenses/agpl-3.0.txt
+
+Bu program YALNIZCA "OLDUĞU GİBİ" sunulur; SATILABİLİRLİK veya
+BELİRLİ BİR AMACA UYGUNLUK garantisi verilmez. Ayrıntı için AGPL-3.0'a bakın.

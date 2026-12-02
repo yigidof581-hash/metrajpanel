@@ -1,0 +1,31 @@
+{
+  "SchemaVersion": 1,
+  "TesisatTipi": "Dogalgaz",
+  "MaksBoruBoyu": 6000.0,
+  "LayerDesenleri": ["*DOGALGAZ*", "*GAZ*", "*NATURAL_GAS*", "*DOGAL_GAZ*", "*VANA*", "*KELEPCE*", "*ASKI*", "*JANT*", "*FLANS*"],
+  "FittingBlokDesenleri": ["*"],
+  "BagliEkipmanlar": [
+    { "Kod": "DG-ASKI-ONERI", "Ad": "Doğalgaz Boru Kelepçesi", "Kategori": "Askı", "HesapTuru": "BoruMetreAraligi", "Deger": 2.5, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "Varsayılan 2,5 metre aralık; proje şartına göre düzenlenir." },
+    { "Kod": "DG-BOYA-ONERI", "Ad": "Doğalgaz Boru Boyası", "Kategori": "Boya", "HesapTuru": "BoruYuzeyAlaniCarpani", "Deger": 1.0, "Birim": "m2", "BirimFiyat": 0.0, "Aciklama": "Boru dış yüzey alanı önerisi." },
+    { "Kod": "DG-SAYAC-ONERI", "Ad": "Doğalgaz Sayacı", "Kategori": "Ekipman", "HesapTuru": "Sabit", "Deger": 1.0, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "Her daire için 1 adet gaz sayacı" },
+    { "Kod": "DG-VANA-ONERI", "Ad": "Doğalgaz Vanası", "Kategori": "Vana", "HesapTuru": "Sabit", "Deger": 1.0, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "Her kolon ve daire için gaz vanası" }
+  ],
+  "Katsayilar": { "FirePayi": 1.03 },
+  "Malzemeler": [
+    { "Kod": "DG-BORU", "Ad": "Doğalgaz Borusu", "Kategori": "Boru", "Aciklama": "Doğalgaz boru toplamı", "NesneTuru": "Boru", "EslesmeDeseni": "*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "DG-CELIK-BORU", "Ad": "Çelik Doğalgaz Borusu", "Kategori": "Boru", "Aciklama": "Çelik doğalgaz borusu", "NesneTuru": "Boru", "EslesmeDeseni": "*CELIK*BORU*|*STEEL*PIPE*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "DG-BAKIR-BORU", "Ad": "Bakır Doğalgaz Borusu", "Kategori": "Boru", "Aciklama": "Bakır doğalgaz borusu", "NesneTuru": "Boru", "EslesmeDeseni": "*BAKIR*BORU*|*COPPER*PIPE*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "DG-DIRSEK", "Ad": "Doğalgaz Dirseği", "Kategori": "Dirsek", "Aciklama": "Hat yön değişim parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*DIRSEK*|*ELBOW*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "DG-TE", "Ad": "Doğalgaz Te", "Kategori": "Te", "Aciklama": "Branşman parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*_TE_*|*-TE-*|*TEE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "DG-RED", "Ad": "Doğalgaz Redüksiyonu", "Kategori": "Redüksiyon", "Aciklama": "Çap geçiş parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*REDUKSIYON*|*REDUCER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "DG-VANA", "Ad": "Doğalgaz Vanası", "Kategori": "Vana", "Aciklama": "Gaz kesme vanası", "NesneTuru": "Blok", "EslesmeDeseni": "*GAZ*VANA*|*GAS*VALVE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "DG-SAYAC", "Ad": "Doğalgaz Sayacı", "Kategori": "Ekipman", "Aciklama": "Gaz tüketim sayacı", "NesneTuru": "Blok", "EslesmeDeseni": "*GAZ*SAYAC*|*GAS*METER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "DG-MANSON", "Ad": "Doğalgaz Manşonu", "Kategori": "Bağlantı", "Aciklama": "Düz boru birleştirme parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*MANSON*|*SOCKET*|*COUPLING*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "DG-RAKOR", "Ad": "Doğalgaz Rakoru", "Kategori": "Bağlantı", "Aciklama": "Sökülebilir bağlantı parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*RAKOR*|*UNION*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "DG-NIPEL", "Ad": "Doğalgaz Nipeli", "Kategori": "Bağlantı", "Aciklama": "Dişli bağlantı nipeli", "NesneTuru": "Fitting", "EslesmeDeseni": "*NIPEL*|*NIPPLE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "DG-KOR-TAPA", "Ad": "Doğalgaz Kör Tapası", "Kategori": "Bağlantı", "Aciklama": "Hat sonu kapatma parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*KOR*TAPA*|*END*CAP*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "DG-ADAPTOR", "Ad": "Doğalgaz Adaptörü", "Kategori": "Adaptör", "Aciklama": "Dişli geçiş adaptörü", "NesneTuru": "Fitting", "EslesmeDeseni": "*ADAPTOR*|*ADAPTER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "DG-ESNEK-BAGLANTI", "Ad": "Esnek Gaz Bağlantısı", "Kategori": "Bağlantı", "Aciklama": "Cihaz bağlantı hortumu", "NesneTuru": "Blok", "EslesmeDeseni": "*ESNEK*BAGLANTI*|*FLEXIBLE*CONNECTION*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "DG-MANUEL", "Ad": "Manuel Doğalgaz Parçası", "Kategori": "Manuel", "Aciklama": "Projeye özel elle tanımlanan parça", "NesneTuru": "Blok", "EslesmeDeseni": "*DG*MANUEL*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 }
+  ]
+}

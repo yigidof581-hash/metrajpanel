@@ -1,0 +1,339 @@
+﻿<UserControl x:Class="MetrajPanel.PanelWindow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             MinHeight="420" MinWidth="200"
+             Background="#F5F8FC">
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="BorderBrushSoft" Color="#D8E2ED"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#1F5FAE"/>
+        <SolidColorBrush x:Key="GhostBrush" Color="#ECF2F8"/>
+        <SolidColorBrush x:Key="SuccessBrush" Color="#E6F4EA"/>
+        <SolidColorBrush x:Key="WarningBrush" Color="#FFF8E6"/>
+        <SolidColorBrush x:Key="ErrorBrush" Color="#FDECEA"/>
+
+        <Style TargetType="Border" x:Key="CardStyle">
+            <Setter Property="Background" Value="{StaticResource CardBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="12"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+
+        <Style TargetType="Button" x:Key="PrimaryButtonStyle">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="Margin" Value="0,0,6,6"/>
+            <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style TargetType="Button" x:Key="SecondaryButtonStyle" BasedOn="{StaticResource PrimaryButtonStyle}">
+            <Setter Property="Background" Value="{StaticResource GhostBrush}"/>
+            <Setter Property="Foreground" Value="#274766"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}"/>
+        </Style>
+
+        <Style TargetType="TextBlock" x:Key="SectionTitleStyle">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#23425E"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+
+        <Style TargetType="TextBlock" x:Key="LabelStyle">
+            <Setter Property="Foreground" Value="#5B738B"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Padding" Value="6,2"/>
+            <Setter Property="BorderBrush" Value="#D8E2ED"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="White"/>
+        </Style>
+
+        <Style TargetType="ComboBox">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#D8E2ED"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <Style TargetType="CheckBox">
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Foreground" Value="#274766"/>
+        </Style>
+
+        <Style TargetType="DataGrid">
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="AlternatingRowBackground" Value="#F7FAFD"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#D8E2ED"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="RowHeight" Value="28"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+
+        <Style TargetType="DataGridRow">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#102033"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#BFE3FF"/>
+                    <Setter Property="Foreground" Value="#102033"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style TargetType="ScrollViewer">
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="140"/>
+        </Grid.RowDefinitions>
+
+        <!-- Başlık -->
+        <Border Grid.Row="0" Background="#1F5FAE" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="PANEL" Foreground="White" FontSize="20" FontWeight="Bold"/>
+                    <TextBlock Text="AutoCAD Metraj Paneli" Foreground="#D8E8F5" FontSize="12" Margin="0,2,0,0"/>
+                </StackPanel>
+                <Border Grid.Column="1" Background="#1A3557" CornerRadius="8" Padding="10">
+                    <StackPanel>
+                        <TextBlock Text="Durum" Foreground="White" FontWeight="Bold" FontSize="12"/>
+                        <TextBlock Text="{Binding DurumMetni}" Foreground="#D4E6F5" FontSize="11" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Araç çubuğu -->
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}">
+            <StackPanel>
+            <WrapPanel>
+                <TextBlock Text="Profil:" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#274766" FontWeight="SemiBold"/>
+                <ComboBox x:Name="cmbTesisatProfili" Width="170" Margin="0,0,6,6"
+                          ItemsSource="{Binding TesisatTipleri}" SelectedIndex="0"
+                          SelectionChanged="cmbTesisatProfili_SelectionChanged"
+                          ToolTip="Tesisat profili seç — katman/blok filtreleri profilden yüklenir"/>
+                <Button Content="Nesne/Alan Seç" Click="BtnDwgSec_Click" Style="{StaticResource PrimaryButtonStyle}"
+                        ToolTip="Nesne seç veya W/C ile alan seç — Analiz Et sadece seçili alandaki nesneleri ve boruları ölçer"/>
+                <Button Content="Analiz Et" Click="BtnAnalizEt_Click" Style="{StaticResource PrimaryButtonStyle}"/>
+                <Button Content="Filtreleri Uygula" Click="BtnFiltreUygula_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Lejant Oku" Click="BtnLejantOku_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Excel'e Aktar" Click="BtnExcelAktar_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Proje Kaydet" Click="BtnProjeKaydet_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Proje Aç" Click="BtnProjeAc_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Proje Listele" Click="BtnProjeListele_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Medikalgaz Çöz" Click="BtnMedikalgazCoz_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Medikalgaz Çaplandır" Click="BtnMedikalgazCaplandir_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Sonuç Seçim Tablosu" Click="BtnSonucSecim_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Şema Raporu" Click="BtnSemaRaporu_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Rapor Excel" Click="BtnRaporExcel_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Temizle" Click="BtnTemizle_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+            </WrapPanel>
+
+            <!-- İkinci sıra: motora bağlı gelişmiş komutlar -->
+            <WrapPanel Margin="0,2,0,0">
+                <TextBlock Text="Gelişmiş:" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#274766" FontWeight="SemiBold"/>
+                <Button Content="PDF Aktar" Click="BtnPdfAktar_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Fiyat Yükle" Click="BtnFiyatYukle_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Hakediş Hesapla" Click="BtnHakedis_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Stok Takip Excel" Click="BtnStokExcel_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Rapor CSV" Click="BtnRaporCsv_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Mekanik Çaplandır" Click="BtnMekanikCaplandir_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Boru Numaralandır" Click="BtnBoruNumaralandir_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                <Button Content="Mahal Kontrol Et" Click="BtnMahalKontrol_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+            </WrapPanel>
+
+            <!-- Üçüncü sıra: gerçek AutoCAD komutları (Cad katmanı) -->
+            <WrapPanel Margin="0,2,0,0">
+                <TextBlock Text="Çizim:" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#274766" FontWeight="SemiBold"/>
+                <Button Content="POS Layer" Click="BtnPosLayer_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Profildeki katman desenlerinden gerçek katman üretir (MPPOSLAYER)"/>
+                <Button Content="Otomatik Layer" Click="BtnOtomatikLayer_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Disiplin önekiyle standart mekanik katman seti üretir (MPOTOLAYER)"/>
+                <Button Content="Kat Kopyala" Click="BtnKatKopyala_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Seçilen nesneleri taşıma vektörü kadar klonlar (MPKATKOPYALA)"/>
+                <Button Content="Kat Sil" Click="BtnKatSil_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Seçilen nesneleri onay aldıktan sonra siler (MPKATSIL)"/>
+                <Button Content="Kolon Kopyala" Click="BtnKolonKopyala_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Kolon katmanındaki nesneleri kopyalar (MPKOLONKOPYALA)"/>
+                <Button Content="Yazı Güncelle" Click="BtnYaziGuncelle_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="DBText/MText/blok özniteliğinde bul-değiştir (MPYAZIGUNCELLE)"/>
+                <Button Content="Görünüm Yönü" Click="BtnGorunumYonu_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Sınır kutusundan yönü bulur ve görünümü sığdırır (MPGORUNUM)"/>
+                <Button Content="Entity Sec" Click="BtnEntitySec_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Seçilen nesneleri tip/katman/uzunluk olarak özetler (MPENTITYSEC)"/>
+                <Button Content="SelectSimile" Click="BtnSelectSimile_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Örnek nesneyle aynı tip+katmandakileri seçer (MPSELECTSIMILE)"/>
+            </WrapPanel>
+
+            <!-- Dördüncü sıra: etkileşimli çizim komutları -->
+            <WrapPanel Margin="0,2,0,0">
+                <TextBlock Text="Etkileşimli:" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#274766" FontWeight="SemiBold"/>
+                <Button Content="Borla" Click="BtnBorla_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Nokta nokta boru çizer, DN'yi katmana yazar (MPBORLA)"/>
+                <Button Content="Çoklu Borla" Click="BtnCokluBorla_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Tüm noktaları tek polyline olarak çizer (MPCOKLUBORLA)"/>
+                <Button Content="Vana Ekle" Click="BtnVanaEkle_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Vana bloğu ekler; blok yoksa daire işareti (MPVANA)"/>
+                <Button Content="Kelepçe Ekle" Click="BtnKelepceEkle_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Askı/kelepçe bloğu ekler; blok yoksa daire (MPKELEPCE)"/>
+                <Button Content="Jant Ekle" Click="BtnJantEkle_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Jant/flanş bloğu ekler; blok yoksa daire+artı (MPJANT)"/>
+                <Button Content="Koridor Birleştir" Click="BtnKoridor_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Uç uca çizgileri toleransla birleştirip polyline yapar (MPKORIDOR)"/>
+                <Button Content="Koruma Alanı" Click="BtnKoruma_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Kapalı eğriden offset ile koruma alanı üretir (MPKORUMA)"/>
+            </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Ana içerik -->
+        <Grid Grid.Row="2" Margin="0,8,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="260"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Sol panel: Filtreler -->
+            <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Text="Filtreler" Style="{StaticResource SectionTitleStyle}"/>
+
+                    <TextBlock Grid.Row="1" Text="Katman Filtresi" Style="{StaticResource LabelStyle}"/>
+                    <TextBox x:Name="txtKatmanFiltresi" Grid.Row="2"
+                             Text="*YANGIN*,*YNGN*,*SPRINK*,*HIDRANT*,*FIRE*,*PPR*,*PVC*,*ISITMA*,*RADYATOR*,*TEMIZ*,*ATIK*,*DRENAJ*,*DOGALGAZ*,*BASINCLI*,*KANAL*,*HAVAND*,*IZOLASYON*,*BORU*,*PIPE*,*DUCT*"
+                             ToolTip="Virgülle ayrılmış katman desenleri (* joker). Boş bırakılırsa tüm katmanlar."/>
+
+                    <TextBlock Grid.Row="3" Text="Blok Anahtar Kelimeler" Style="{StaticResource LabelStyle}"/>
+                    <TextBox x:Name="txtBlokFiltresi" Grid.Row="4"
+                             Text="*"
+                             ToolTip="Virgülle ayrılmış blok desenleri. * = tüm bloklar"/>
+
+                    <StackPanel Grid.Row="5" Margin="0,12,0,0">
+                        <CheckBox x:Name="chkKatmanAktif" Content="Katman filtresi aktif" IsChecked="False"/>
+                        <CheckBox x:Name="chkBlokAktif" Content="Blok filtresi aktif" IsChecked="False"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Orta panel: Metraj listesi -->
+            <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Text="Metraj Listesi" Style="{StaticResource SectionTitleStyle}"/>
+
+                    <TextBox x:Name="txtAra" Grid.Row="1"
+                             Text="Ara..." Foreground="Gray"
+                             GotFocus="txtAra_GotFocus"
+                             LostFocus="txtAra_LostFocus"
+                             TextChanged="txtAra_TextChanged"/>
+
+                    <DataGrid x:Name="dgMetraj" Grid.Row="2"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False"
+                              SelectionMode="Extended"
+                              SelectionUnit="FullRow"
+                              MouseDoubleClick="dgMetraj_MouseDoubleClick">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Poz No" Binding="{Binding PozNo}" Width="90"/>
+                            <DataGridTextColumn Header="Tanım" Binding="{Binding Tanim}" Width="200"/>
+                            <DataGridTextColumn Header="Kategori" Binding="{Binding Kategori}" Width="120"/>
+                            <DataGridTextColumn Header="Birim" Binding="{Binding Birim}" Width="60"/>
+                            <DataGridTextColumn Header="Miktar" Binding="{Binding Miktar}" Width="80"/>
+                            <DataGridTextColumn Header="DN" Binding="{Binding Dn}" Width="60"/>
+                            <DataGridTextColumn Header="Durum" Binding="{Binding Durum}" Width="80"/>
+                            <DataGridTextColumn Header="Kaynak" Binding="{Binding Kaynak}" Width="80"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Alt panel: Log + Özet -->
+        <Border Grid.Row="3" Style="{StaticResource CardStyle}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="260"/>
+                </Grid.ColumnDefinitions>
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="İşlem Geçmişi" Style="{StaticResource SectionTitleStyle}"/>
+                    <TextBox x:Name="txtLog" Grid.Row="1"
+                             IsReadOnly="True"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             HorizontalScrollBarVisibility="Auto"
+                             FontFamily="Consolas"
+                             FontSize="11"
+                             Background="White"/>
+                </Grid>
+
+                <Grid Grid.Column="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Özet" Style="{StaticResource SectionTitleStyle}"/>
+                    <DataGrid x:Name="dgOzet" Grid.Row="1"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Kategori" Binding="{Binding Kategori}" Width="*"/>
+                            <DataGridTextColumn Header="Toplam" Binding="{Binding ToplamMiktar}" Width="100"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,43 @@
+{
+  "SchemaVersion": 1,
+  "TesisatTipi": "Isitma",
+  "MaksBoruBoyu": 6000.0,
+  "LayerDesenleri": ["*ISITMA*", "*KALORIFER*", "*RADYATOR*", "*HEATING*", "*VANA*", "*KELEPCE*", "*ASKI*", "*JANT*", "*FLANS*"],
+  "FittingBlokDesenleri": ["*"],
+  "BagliEkipmanlar": [
+    { "Kod": "IST-ASKI-ONERI", "Ad": "Isıtma Borusu Askı / Kelepçe", "Kategori": "Askı", "HesapTuru": "BoruMetreAraligi", "Deger": 2.5, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "Varsayılan 2,5 metre askı aralığı." },
+    { "Kod": "IST-IZOLASYON-ONERI", "Ad": "Isıtma Borusu İzolasyonu", "Kategori": "İzolasyon", "HesapTuru": "BoruYuzeyAlaniCarpani", "Deger": 1.0, "Birim": "m2", "BirimFiyat": 0.0, "Aciklama": "DN ve boru boyundan yüzey alanı önerisi." }
+  ],
+  "Katsayilar": { "FirePayi": 1.05 },
+  "Malzemeler": [
+    { "Kod": "IST-BORU", "Ad": "Isıtma Borusu", "Kategori": "Boru", "Aciklama": "Isıtma tesisatı boru toplamı", "NesneTuru": "Boru", "EslesmeDeseni": "*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-DIRSEK-90", "Ad": "Isıtma Dirseği 90°", "Kategori": "Dirsek", "Aciklama": "90 derece hat dirseği", "NesneTuru": "Fitting", "EslesmeDeseni": "*ISITMA*DIRSEK*90*|*HEATING*ELBOW*90*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-DIRSEK-45", "Ad": "Isıtma Dirseği 45°", "Kategori": "Dirsek", "Aciklama": "45 derece hat dirseği", "NesneTuru": "Fitting", "EslesmeDeseni": "*ISITMA*DIRSEK*45*|*HEATING*ELBOW*45*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-TE-ESIT", "Ad": "Isıtma Eşit Te", "Kategori": "Te", "Aciklama": "Üç ağzı aynı çapta te", "NesneTuru": "Fitting", "EslesmeDeseni": "*ISITMA*ESIT*TE*|*HEATING*EQUAL*TEE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-TE-INEGAL", "Ad": "Isıtma İnegal Te", "Kategori": "Te", "Aciklama": "Branş ağzı küçük te", "NesneTuru": "Fitting", "EslesmeDeseni": "*ISITMA*INEGAL*TE*|*HEATING*REDUCING*TEE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-RED", "Ad": "Isıtma Redüksiyonu", "Kategori": "Redüksiyon", "Aciklama": "Hat çap geçiş parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*ISITMA*REDUKSIYON*|*HEATING*REDUCER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-MANSON", "Ad": "Isıtma Manşonu", "Kategori": "Bağlantı", "Aciklama": "Düz boru birleştirme parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*ISITMA*MANSON*|*HEATING*SOCKET*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-RAKOR", "Ad": "Isıtma Rakoru", "Kategori": "Bağlantı", "Aciklama": "Sökülebilir hat bağlantısı", "NesneTuru": "Fitting", "EslesmeDeseni": "*ISITMA*RAKOR*|*HEATING*UNION*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-NIPEL", "Ad": "Isıtma Nipeli", "Kategori": "Bağlantı", "Aciklama": "Dişli bağlantı nipeli", "NesneTuru": "Fitting", "EslesmeDeseni": "*ISITMA*NIPEL*|*HEATING*NIPPLE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-FLANS", "Ad": "Isıtma Flanşı", "Kategori": "Flanş", "Aciklama": "Flanşlı hat bağlantısı", "NesneTuru": "Fitting", "EslesmeDeseni": "*ISITMA*FLANS*|*HEATING*FLANGE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-KOR-FLANS", "Ad": "Kör Flanş", "Kategori": "Flanş", "Aciklama": "Hat sonu kör flanş", "NesneTuru": "Fitting", "EslesmeDeseni": "*ISITMA*KOR*FLANS*|*HEATING*BLIND*FLANGE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-KOR-TAPA", "Ad": "Kör Tapa", "Kategori": "Bağlantı", "Aciklama": "Hat sonu kapatma parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*ISITMA*KOR*TAPA*|*HEATING*END*CAP*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-VANA-KURESEL", "Ad": "Küresel Vana", "Kategori": "Vana", "Aciklama": "Küresel tip hat vanası", "NesneTuru": "Blok", "EslesmeDeseni": "*ISITMA*KURESEL*VANA*|*HEATING*BALL*VALVE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-VANA-KELEBEK", "Ad": "Kelebek Vana", "Kategori": "Vana", "Aciklama": "Kelebek tip hat vanası", "NesneTuru": "Blok", "EslesmeDeseni": "*ISITMA*KELEBEK*VANA*|*HEATING*BUTTERFLY*VALVE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-VANA-SURGULU", "Ad": "Sürgülü Vana", "Kategori": "Vana", "Aciklama": "Sürgülü tip hat vanası", "NesneTuru": "Blok", "EslesmeDeseni": "*ISITMA*SURGULU*VANA*|*HEATING*GATE*VALVE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-BALANS-VANASI", "Ad": "Balans Vanası", "Kategori": "Vana", "Aciklama": "Debi dengeleme vanası", "NesneTuru": "Blok", "EslesmeDeseni": "*BALANS*VANA*|*BALANCING*VALVE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-TERMOSTATIK-VANA", "Ad": "Termostatik Radyatör Vanası", "Kategori": "Radyatör", "Aciklama": "Radyatör giriş kontrol vanası", "NesneTuru": "Blok", "EslesmeDeseni": "*TERMOSTATIK*VANA*|*THERMOSTATIC*RADIATOR*VALVE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-RADYATOR-DONUS", "Ad": "Radyatör Dönüş Vanası", "Kategori": "Radyatör", "Aciklama": "Radyatör dönüş bağlantı vanası", "NesneTuru": "Blok", "EslesmeDeseni": "*RADYATOR*DONUS*VANA*|*RADIATOR*LOCKSHIELD*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-PISLIK-TUTUCU", "Ad": "Pislik Tutucu", "Kategori": "Vana", "Aciklama": "Hat filtresi", "NesneTuru": "Blok", "EslesmeDeseni": "*PISLIK*TUTUCU*|*STRAINER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-CEKVALF", "Ad": "Çek Valf", "Kategori": "Vana", "Aciklama": "Tek yönlü akış elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*ISITMA*CEK*VALF*|*HEATING*CHECK*VALVE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-PURJOR", "Ad": "Otomatik Hava Purjörü", "Kategori": "Hava", "Aciklama": "Hattaki havayı otomatik atan eleman", "NesneTuru": "Blok", "EslesmeDeseni": "*OTOMATIK*PURJOR*|*AUTOMATIC*AIR*VENT*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-HAVA-AYIRICI", "Ad": "Hava Ayırıcı", "Kategori": "Hava", "Aciklama": "Tesisat havasını ayıran eleman", "NesneTuru": "Blok", "EslesmeDeseni": "*HAVA*AYIRICI*|*AIR*SEPARATOR*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-PISLIK-AYIRICI", "Ad": "Pislik Ayırıcı", "Kategori": "Filtre", "Aciklama": "Tesisat tortusunu ayıran eleman", "NesneTuru": "Blok", "EslesmeDeseni": "*PISLIK*AYIRICI*|*DIRT*SEPARATOR*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-KOMPANSATOR", "Ad": "Kompansatör", "Kategori": "Bağlantı", "Aciklama": "Boru genleşme elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*KOMPANSATOR*|*EXPANSION*JOINT*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-KOLLEKTOR", "Ad": "Isıtma Kollektörü", "Kategori": "Dağıtım", "Aciklama": "Isıtma devre dağıtım kollektörü", "NesneTuru": "Blok", "EslesmeDeseni": "*ISITMA*KOLLEKTOR*|*HEATING*MANIFOLD*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-RADYATOR", "Ad": "Radyatör", "Kategori": "Radyatör", "Aciklama": "Mahal ısıtma radyatörü", "NesneTuru": "Blok", "EslesmeDeseni": "*RADYATOR*|*RADIATOR*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-KELEPCE", "Ad": "Boru Kelepçesi / Askı", "Kategori": "Askı", "Aciklama": "Isıtma borusu sabitleme elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*ISITMA*KELEPCE*|*ISITMA*ASKI*|*HEATING*CLAMP*|*HEATING*HANGER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-ESNEK-BAGLANTI", "Ad": "Esnek Bağlantı", "Kategori": "Bağlantı", "Aciklama": "Cihaz veya pompa esnek bağlantısı", "NesneTuru": "Fitting", "EslesmeDeseni": "*ISITMA*ESNEK*BAGLANTI*|*HEATING*FLEXIBLE*CONNECTION*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "IST-MANUEL", "Ad": "Manuel Isıtma Parçası", "Kategori": "Manuel", "Aciklama": "Projeye özel elle tanımlanan parça", "NesneTuru": "Blok", "EslesmeDeseni": "*ISITMA*MANUEL*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 }
+  ]
+}

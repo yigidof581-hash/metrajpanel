@@ -1,0 +1,999 @@
+{
+  "schema_version": 1,
+  "yil": 2026,
+  "kaynak": "Elle yazılmış ek kalemler (radyatör, flans, jant, kroşe/baston, izolasyon)",
+  "malzemeler": [
+    {
+      "kod": "EK-RAD-DUKSE",
+      "ad": "Dik Tip Radyatör",
+      "kategori": "Radyatör",
+      "disiplin": "ISITMA",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Dik Tip Radyatör",
+        "Radyatör"
+      ],
+      "eslesme_deseni": "*DUKSE*RADY*|*VERTICAL*RADIATOR*",
+      "blok_desenleri": [
+        "*DUKSE*RADY*",
+        "*VERTICAL*RADIATOR*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-RAD-YATAY",
+      "ad": "Yatay Tip Radyatör",
+      "kategori": "Radyatör",
+      "disiplin": "ISITMA",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Yatay Tip Radyatör",
+        "Radyatör"
+      ],
+      "eslesme_deseni": "*YATAY*RADY*|*HORIZONTAL*RADIATOR*",
+      "blok_desenleri": [
+        "*YATAY*RADY*",
+        "*HORIZONTAL*RADIATOR*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-RAD-PANEL",
+      "ad": "Panel Tip Radyatör",
+      "kategori": "Radyatör",
+      "disiplin": "ISITMA",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Panel Tip Radyatör",
+        "Radyatör"
+      ],
+      "eslesme_deseni": "*PANEL*RADY*|*PANEL*RADIATOR*",
+      "blok_desenleri": [
+        "*PANEL*RADY*",
+        "*PANEL*RADIATOR*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-RAD-DOKUM",
+      "ad": "Döküm Radyatör",
+      "kategori": "Radyatör",
+      "disiplin": "ISITMA",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Döküm Radyatör",
+        "Radyatör"
+      ],
+      "eslesme_deseni": "*DOKUM*RADY*|*CAST*IRON*RADIATOR*",
+      "blok_desenleri": [
+        "*DOKUM*RADY*",
+        "*CAST*IRON*RADIATOR*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-RAD-ALUM",
+      "ad": "Alüminyum Radyatör",
+      "kategori": "Radyatör",
+      "disiplin": "ISITMA",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Alüminyum Radyatör",
+        "Radyatör"
+      ],
+      "eslesme_deseni": "*ALUM*RADY*|*ALUMINIUM*RADIATOR*",
+      "blok_desenleri": [
+        "*ALUM*RADY*",
+        "*ALUMINIUM*RADIATOR*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-RAD-PETEK",
+      "ad": "Radyatör Petek",
+      "kategori": "Radyatör",
+      "disiplin": "ISITMA",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Radyatör Petek",
+        "Radyatör"
+      ],
+      "eslesme_deseni": "*PETEK*|*RADIATOR*SECTION*",
+      "blok_desenleri": [
+        "*PETEK*",
+        "*RADIATOR*SECTION*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-RAD-VANA",
+      "ad": "Radyatör Vanası",
+      "kategori": "Radyatör",
+      "disiplin": "ISITMA",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Radyatör Vanası",
+        "Radyatör"
+      ],
+      "eslesme_deseni": "*RADYATOR*VANA*|*RADIATOR*VALVE*|*TRV*",
+      "blok_desenleri": [
+        "*RADYATOR*VANA*",
+        "*RADIATOR*VALVE*",
+        "*TRV*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-RAD-KONSOL",
+      "ad": "Radyatör Konsolu",
+      "kategori": "Radyatör",
+      "disiplin": "ISITMA",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Radyatör Konsolu",
+        "Radyatör"
+      ],
+      "eslesme_deseni": "*RADYATOR*KONSOL*|*RADIATOR*BRACKET*",
+      "blok_desenleri": [
+        "*RADYATOR*KONSOL*",
+        "*RADIATOR*BRACKET*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-RAD-PURJOR",
+      "ad": "Radyatör Purjörü",
+      "kategori": "Radyatör",
+      "disiplin": "ISITMA",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Radyatör Purjörü",
+        "Radyatör"
+      ],
+      "eslesme_deseni": "*PURJOR*|*AIR*VENT*|*BLEED*",
+      "blok_desenleri": [
+        "*PURJOR*",
+        "*AIR*VENT*",
+        "*BLEED*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-YER-KOLLEKTOR",
+      "ad": "Yerden Isıtma Kollektörü",
+      "kategori": "Kollektör",
+      "disiplin": "ISITMA",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Yerden Isıtma Kollektörü",
+        "Kollektör"
+      ],
+      "eslesme_deseni": "*YERDEN*KOLLEKTOR*|*UNDERFLOOR*MANIFOLD*",
+      "blok_desenleri": [
+        "*YERDEN*KOLLEKTOR*",
+        "*UNDERFLOOR*MANIFOLD*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-YER-GRUBU",
+      "ad": "Yerden Isıtma Grubu",
+      "kategori": "Kollektör",
+      "disiplin": "ISITMA",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Yerden Isıtma Grubu",
+        "Kollektör"
+      ],
+      "eslesme_deseni": "*YERDEN*GRUB*|*UNDERFLOOR*GROUP*",
+      "blok_desenleri": [
+        "*YERDEN*GRUB*",
+        "*UNDERFLOOR*GROUP*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-FLANS-DUG",
+      "ad": "Düdümlü Flans",
+      "kategori": "Bağlantı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Düdümlü Flans",
+        "Bağlantı"
+      ],
+      "eslesme_deseni": "*FLANS*|*FLANGE*",
+      "blok_desenleri": [
+        "*FLANS*",
+        "*FLANGE*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-FLANS-KAYNAK",
+      "ad": "Kaynaklı Flans",
+      "kategori": "Bağlantı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Kaynaklı Flans",
+        "Bağlantı"
+      ],
+      "eslesme_deseni": "*FLANS*|*WELD*NECK*FLANGE*",
+      "blok_desenleri": [
+        "*FLANS*",
+        "*WELD*NECK*FLANGE*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-FLANS-LOOS",
+      "ad": "Lose Flans",
+      "kategori": "Bağlantı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Lose Flans",
+        "Bağlantı"
+      ],
+      "eslesme_deseni": "*LOSE*FLANS*|*LOOSE*FLANGE*",
+      "blok_desenleri": [
+        "*LOSE*FLANS*",
+        "*LOOSE*FLANGE*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-FLANS-ORF",
+      "ad": "Örfli Flans",
+      "kategori": "Bağlantı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Örfli Flans",
+        "Bağlantı"
+      ],
+      "eslesme_deseni": "*ORF*FLANS*|*ORIFICE*FLANGE*",
+      "blok_desenleri": [
+        "*ORF*FLANS*",
+        "*ORIFICE*FLANGE*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-FLANS-KOR",
+      "ad": "Kör Flans",
+      "kategori": "Bağlantı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Kör Flans",
+        "Bağlantı"
+      ],
+      "eslesme_deseni": "*KOR*FLANS*|*BLIND*FLANGE*",
+      "blok_desenleri": [
+        "*KOR*FLANS*",
+        "*BLIND*FLANGE*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-CONTA",
+      "ad": "Flans Contası",
+      "kategori": "Bağlantı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Flans Contası",
+        "Bağlantı"
+      ],
+      "eslesme_deseni": "*CONTA*|*GASKET*",
+      "blok_desenleri": [
+        "*CONTA*",
+        "*GASKET*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-CIVATA",
+      "ad": "Flans Cıvatası",
+      "kategori": "Bağlantı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Flans Cıvatası",
+        "Bağlantı"
+      ],
+      "eslesme_deseni": "*CIVATA*|*BOLT*",
+      "blok_desenleri": [
+        "*CIVATA*",
+        "*BOLT*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-JANT",
+      "ad": "İzolasyon Jantı",
+      "kategori": "İzolasyon",
+      "disiplin": "IZOLASYON",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "İzolasyon Jantı",
+        "İzolasyon"
+      ],
+      "eslesme_deseni": "*JANT*|*INSULATION*SHELL*",
+      "blok_desenleri": [
+        "*JANT*",
+        "*INSULATION*SHELL*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-JANT-CIV",
+      "ad": "Jant Cıvata Seti",
+      "kategori": "İzolasyon",
+      "disiplin": "IZOLASYON",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Jant Cıvata Seti",
+        "İzolasyon"
+      ],
+      "eslesme_deseni": "*JANT*CIVATA*|*SHELL*BOLT*",
+      "blok_desenleri": [
+        "*JANT*CIVATA*",
+        "*SHELL*BOLT*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-KROSE",
+      "ad": "Kroşe",
+      "kategori": "Askı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Kroşe",
+        "Askı"
+      ],
+      "eslesme_deseni": "*KROSE*|*BRACKET*",
+      "blok_desenleri": [
+        "*KROSE*",
+        "*BRACKET*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-KROSE-SPİR",
+      "ad": "Spiralli Kroşe",
+      "kategori": "Askı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Spiralli Kroşe",
+        "Askı"
+      ],
+      "eslesme_deseni": "*SPIRAL*KROSE*|*SPRING*BRACKET*",
+      "blok_desenleri": [
+        "*SPIRAL*KROSE*",
+        "*SPRING*BRACKET*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-BASTON",
+      "ad": "Baston Askı",
+      "kategori": "Askı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Baston Askı",
+        "Askı"
+      ],
+      "eslesme_deseni": "*BASTON*|*ROD*HANGER*",
+      "blok_desenleri": [
+        "*BASTON*",
+        "*ROD*HANGER*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-BASTON-CIV",
+      "ad": "Baston Cıvatası",
+      "kategori": "Askı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Baston Cıvatası",
+        "Askı"
+      ],
+      "eslesme_deseni": "*BASTON*CIVATA*|*ROD*BOLT*",
+      "blok_desenleri": [
+        "*BASTON*CIVATA*",
+        "*ROD*BOLT*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-KONSOL",
+      "ad": "Boru Konsolu",
+      "kategori": "Askı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Boru Konsolu",
+        "Askı"
+      ],
+      "eslesme_deseni": "*KONSOL*|*SUPPORT*BRACKET*",
+      "blok_desenleri": [
+        "*KONSOL*",
+        "*SUPPORT*BRACKET*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-KONSOL-DUV",
+      "ad": "Duvar Konsolu",
+      "kategori": "Askı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Duvar Konsolu",
+        "Askı"
+      ],
+      "eslesme_deseni": "*DUVAR*KONSOL*|*WALL*BRACKET*",
+      "blok_desenleri": [
+        "*DUVAR*KONSOL*",
+        "*WALL*BRACKET*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-TRIFOR",
+      "ad": "Trifor Askı",
+      "kategori": "Askı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Trifor Askı",
+        "Askı"
+      ],
+      "eslesme_deseni": "*TRIFOR*|*TRI*FOR*HANGER*",
+      "blok_desenleri": [
+        "*TRIFOR*",
+        "*TRI*FOR*HANGER*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-ASKI-ROD",
+      "ad": "Askı Çubuğu",
+      "kategori": "Askı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Askı Çubuğu",
+        "Askı"
+      ],
+      "eslesme_deseni": "*ASKI*ROD*|*HANGER*ROD*",
+      "blok_desenleri": [
+        "*ASKI*ROD*",
+        "*HANGER*ROD*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-ASKI-PLAKA",
+      "ad": "Askı Plakası",
+      "kategori": "Askı",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Askı Plakası",
+        "Askı"
+      ],
+      "eslesme_deseni": "*ASKI*PLAKA*|*HANGER*PLATE*",
+      "blok_desenleri": [
+        "*ASKI*PLAKA*",
+        "*HANGER*PLATE*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-IZO-BORU",
+      "ad": "Boru İzolasyonu",
+      "kategori": "İzolasyon",
+      "disiplin": "IZOLASYON",
+      "olcum_tipi": "lineer",
+      "dn": 0,
+      "birim": "m",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Boru İzolasyonu",
+        "İzolasyon"
+      ],
+      "eslesme_deseni": "*IZOLASYON*|*INSULATION*",
+      "blok_desenleri": [],
+      "layer_desenleri": [
+        "*IZOLASYON*",
+        "*INSULATION*"
+      ],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-IZO-KANAL",
+      "ad": "Kanal İzolasyonu",
+      "kategori": "İzolasyon",
+      "disiplin": "IZOLASYON",
+      "olcum_tipi": "lineer",
+      "dn": 0,
+      "birim": "m",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Kanal İzolasyonu",
+        "İzolasyon"
+      ],
+      "eslesme_deseni": "*KANAL*IZOL*|*DUCT*INSULATION*",
+      "blok_desenleri": [],
+      "layer_desenleri": [
+        "*KANAL*IZOL*",
+        "*DUCT*INSULATION*"
+      ],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-IZO-KAPLAMA",
+      "ad": "İzolasyon Kaplama",
+      "kategori": "İzolasyon",
+      "disiplin": "IZOLASYON",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "m2",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "İzolasyon Kaplama",
+        "İzolasyon"
+      ],
+      "eslesme_deseni": "*KAPLAMA*|*CLADDING*",
+      "blok_desenleri": [
+        "*KAPLAMA*",
+        "*CLADDING*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-IZO-PVC",
+      "ad": "PVC Kaplama",
+      "kategori": "İzolasyon",
+      "disiplin": "IZOLASYON",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "m2",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "PVC Kaplama",
+        "İzolasyon"
+      ],
+      "eslesme_deseni": "*PVC*KAPLAMA*|*PVC*CLADDING*",
+      "blok_desenleri": [
+        "*PVC*KAPLAMA*",
+        "*PVC*CLADDING*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-IZO-ALUM",
+      "ad": "Alüminyum Kaplama",
+      "kategori": "İzolasyon",
+      "disiplin": "IZOLASYON",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "m2",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Alüminyum Kaplama",
+        "İzolasyon"
+      ],
+      "eslesme_deseni": "*ALUM*KAPLAMA*|*ALUMINIUM*CLADDING*",
+      "blok_desenleri": [
+        "*ALUM*KAPLAMA*",
+        "*ALUMINIUM*CLADDING*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-IZO-CAM",
+      "ad": "Cam Yünü İzolasyon",
+      "kategori": "İzolasyon",
+      "disiplin": "IZOLASYON",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "m2",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Cam Yünü İzolasyon",
+        "İzolasyon"
+      ],
+      "eslesme_deseni": "*CAM*YUNU*|*GLASS*WOOL*",
+      "blok_desenleri": [
+        "*CAM*YUNU*",
+        "*GLASS*WOOL*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-IZO-TAS",
+      "ad": "Taş Yünü İzolasyon",
+      "kategori": "İzolasyon",
+      "disiplin": "IZOLASYON",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "m2",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Taş Yünü İzolasyon",
+        "İzolasyon"
+      ],
+      "eslesme_deseni": "*TAS*YUNU*|*ROCK*WOOL*",
+      "blok_desenleri": [
+        "*TAS*YUNU*",
+        "*ROCK*WOOL*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-VANA-2YOL",
+      "ad": "2 Yollu Vana",
+      "kategori": "Vana",
+      "disiplin": "ISITMA",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "2 Yollu Vana",
+        "Vana"
+      ],
+      "eslesme_deseni": "*2*YOL*VANA*|*2*WAY*VALVE*",
+      "blok_desenleri": [
+        "*2*YOL*VANA*",
+        "*2*WAY*VALVE*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-VANA-3YOL",
+      "ad": "3 Yollu Vana",
+      "kategori": "Vana",
+      "disiplin": "ISITMA",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "3 Yollu Vana",
+        "Vana"
+      ],
+      "eslesme_deseni": "*3*YOL*VANA*|*3*WAY*VALVE*",
+      "blok_desenleri": [
+        "*3*YOL*VANA*",
+        "*3*WAY*VALVE*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-POMPA",
+      "ad": "Sirkülasyon Pompası",
+      "kategori": "Pompa",
+      "disiplin": "MEKANIK",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Sirkülasyon Pompası",
+        "Pompa"
+      ],
+      "eslesme_deseni": "*SIRK*POMPA*|*CIRCULATION*PUMP*",
+      "blok_desenleri": [
+        "*SIRK*POMPA*",
+        "*CIRCULATION*PUMP*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-GENLESEME",
+      "ad": "Genleşme Deposu",
+      "kategori": "Pompa",
+      "disiplin": "MEKANIK",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Genleşme Deposu",
+        "Pompa"
+      ],
+      "eslesme_deseni": "*GENLESME*DEPO*|*EXPANSION*TANK*",
+      "blok_desenleri": [
+        "*GENLESME*DEPO*",
+        "*EXPANSION*TANK*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-KOMP",
+      "ad": "Kompresör",
+      "kategori": "Pompa",
+      "disiplin": "BASINCLI_HAVA",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Kompresör",
+        "Pompa"
+      ],
+      "eslesme_deseni": "*KOMPRESOR*|*COMPRESSOR*",
+      "blok_desenleri": [
+        "*KOMPRESOR*",
+        "*COMPRESSOR*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-KURUTUCU",
+      "ad": "Hava Kurutucusu",
+      "kategori": "Pompa",
+      "disiplin": "BASINCLI_HAVA",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Hava Kurutucusu",
+        "Pompa"
+      ],
+      "eslesme_deseni": "*KURUTUCU*|*DRYER*",
+      "blok_desenleri": [
+        "*KURUTUCU*",
+        "*DRYER*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-FILTRE",
+      "ad": "Filtre",
+      "kategori": "Ekipman",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Filtre",
+        "Ekipman"
+      ],
+      "eslesme_deseni": "*FILTRE*|*FILTER*",
+      "blok_desenleri": [
+        "*FILTRE*",
+        "*FILTER*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-SAYAC",
+      "ad": "Sayac",
+      "kategori": "Ekipman",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Sayac",
+        "Ekipman"
+      ],
+      "eslesme_deseni": "*SAYAC*|*METER*",
+      "blok_desenleri": [
+        "*SAYAC*",
+        "*METER*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    },
+    {
+      "kod": "EK-TERMO",
+      "ad": "Termostat",
+      "kategori": "Ekipman",
+      "disiplin": "GENEL",
+      "olcum_tipi": "nokta",
+      "dn": 0,
+      "birim": "adet",
+      "poz_no": "",
+      "birim_fiyat": 0.0,
+      "etiketler": [
+        "Termostat",
+        "Ekipman"
+      ],
+      "eslesme_deseni": "*TERMOSTAT*|*THERMOSTAT*",
+      "blok_desenleri": [
+        "*TERMOSTAT*",
+        "*THERMOSTAT*"
+      ],
+      "layer_desenleri": [],
+      "kaynak_bolum": "EK-KALEM"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "SchemaVersion": 1,
+  "TesisatTipi": "BasincliHava",
+  "MaksBoruBoyu": 6000.0,
+  "LayerDesenleri": ["*BASINCLI_HAVA*", "*COMPRESSED_AIR*", "*HAVA_HATTI*", "*BASINCLIHAVA*", "*VANA*", "*KELEPCE*", "*ASKI*", "*JANT*", "*FLANS*"],
+  "FittingBlokDesenleri": ["*"],
+  "BagliEkipmanlar": [
+    { "Kod": "BH-ASKI-ONERI", "Ad": "Basınçlı Hava Boru Kelepçesi", "Kategori": "Askı", "HesapTuru": "BoruMetreAraligi", "Deger": 2.5, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "Varsayılan 2,5 metre aralık." },
+    { "Kod": "BH-ETIKET-ONERI", "Ad": "Akış Yönü / Hat Etiketi", "Kategori": "Etiket", "HesapTuru": "BoruMetreAraligi", "Deger": 10.0, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "Varsayılan 10 metre etiket aralığı." },
+    { "Kod": "BH-FRL-GRUBU", "Ad": "FRL Grubu (Filtre+Regülatör+Yağlayıcı)", "Kategori": "Ekipman", "HesapTuru": "Sabit", "Deger": 1.0, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "Her kolon başında Filtre+Regülatör+Yağlayıcı grubu" }
+  ],
+  "Katsayilar": { "FirePayi": 1.03 },
+  "Malzemeler": [
+    { "Kod": "BH-BORU", "Ad": "Basınçlı Hava Borusu", "Kategori": "Boru", "Aciklama": "Basınçlı hava boru toplamı", "NesneTuru": "Boru", "EslesmeDeseni": "*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "BH-CELIK-BORU", "Ad": "Çelik Basınçlı Hava Borusu", "Kategori": "Boru", "Aciklama": "Çelik basınçlı hava borusu", "NesneTuru": "Boru", "EslesmeDeseni": "*CELIK*BORU*|*STEEL*PIPE*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "BH-ALU-BORU", "Ad": "Alüminyum Basınçlı Hava Borusu", "Kategori": "Boru", "Aciklama": "Alüminyum basınçlı hava borusu", "NesneTuru": "Boru", "EslesmeDeseni": "*ALU*BORU*|*ALUMINYUM*|*ALUMINIUM*PIPE*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "BH-DIRSEK", "Ad": "Basınçlı Hava Dirseği", "Kategori": "Dirsek", "Aciklama": "Hat yön değişim parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*DIRSEK*|*ELBOW*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "BH-TE", "Ad": "Basınçlı Hava Te", "Kategori": "Te", "Aciklama": "Branşman parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*_TE_*|*-TE-*|*TEE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "BH-RED", "Ad": "Basınçlı Hava Redüksiyonu", "Kategori": "Redüksiyon", "Aciklama": "Çap geçiş parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*REDUKSIYON*|*REDUCER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "BH-VANA", "Ad": "Basınçlı Hava Vanası", "Kategori": "Vana", "Aciklama": "Hat kesme vanası", "NesneTuru": "Blok", "EslesmeDeseni": "*VANA*|*VALVE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "BH-FILTRE", "Ad": "Hava Filtresi", "Kategori": "Ekipman", "Aciklama": "Hat filtre elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*HAVA*FILTRE*|*AIR*FILTER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "BH-REGULATOR", "Ad": "Basınç Regülatörü", "Kategori": "Ekipman", "Aciklama": "Hat basınç ayar elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*REGULATOR*|*PRESSURE*REGULATOR*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "BH-YAGLAYICI", "Ad": "Hava Yağlayıcı", "Kategori": "Ekipman", "Aciklama": "Hat yağlama elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*YAGLAYICI*|*LUBRICATOR*|*OILER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "BH-MANSON", "Ad": "Basınçlı Hava Manşonu", "Kategori": "Bağlantı", "Aciklama": "Düz boru birleştirme parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*MANSON*|*SOCKET*|*COUPLING*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "BH-RAKOR", "Ad": "Basınçlı Hava Rakoru", "Kategori": "Bağlantı", "Aciklama": "Sökülebilir bağlantı parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*RAKOR*|*UNION*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "BH-NIPEL", "Ad": "Basınçlı Hava Nipeli", "Kategori": "Bağlantı", "Aciklama": "Dişli bağlantı nipeli", "NesneTuru": "Fitting", "EslesmeDeseni": "*NIPEL*|*NIPPLE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "BH-KOR-TAPA", "Ad": "Basınçlı Hava Kör Tapası", "Kategori": "Bağlantı", "Aciklama": "Hat sonu kapatma parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*KOR*TAPA*|*END*CAP*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "BH-MANUEL", "Ad": "Manuel Basınçlı Hava Parçası", "Kategori": "Manuel", "Aciklama": "Projeye özel elle tanımlanan parça", "NesneTuru": "Blok", "EslesmeDeseni": "*BH*MANUEL*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 }
+  ]
+}

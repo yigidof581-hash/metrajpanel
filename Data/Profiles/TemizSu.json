@@ -1,0 +1,35 @@
+{
+  "SchemaVersion": 1,
+  "TesisatTipi": "TemizSu",
+  "MaksBoruBoyu": 6000.0,
+  "LayerDesenleri": ["*TEMIZ_SU*", "*KULLANMA_SUYU*", "*COLD_WATER*", "*HOT_WATER*", "*TEMIZSU*", "*VANA*", "*KELEPCE*", "*ASKI*", "*JANT*", "*FLANS*"],
+  "FittingBlokDesenleri": ["*"],
+  "BagliEkipmanlar": [
+    { "Kod": "TS-ASKI-ONERI", "Ad": "Temiz Su Boru Kelepçesi", "Kategori": "Askı", "HesapTuru": "BoruMetreAraligi", "Deger": 2.0, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "Varsayılan 2 metre aralık." },
+    { "Kod": "TS-IZOLASYON-ONERI", "Ad": "Temiz Su Boru İzolasyonu", "Kategori": "İzolasyon", "HesapTuru": "BoruYuzeyAlaniCarpani", "Deger": 1.0, "Birim": "m2", "BirimFiyat": 0.0, "Aciklama": "Boru dış yüzey alanı önerisi." },
+    { "Kod": "TS-HIDROFOR", "Ad": "Hidrofor Seti", "Kategori": "Ekipman", "HesapTuru": "Sabit", "Deger": 1.0, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "Hm = kat/3 + 4, Q = daire/4 + 0.5" },
+    { "Kod": "TS-SU-DEPOSU", "Ad": "Su Deposu", "Kategori": "Ekipman", "HesapTuru": "Sabit", "Deger": 1.0, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "Günlük tüketimin 1.5-2 katı hacim" }
+  ],
+  "Katsayilar": { "FirePayi": 1.03 },
+  "Malzemeler": [
+    { "Kod": "TS-BORU", "Ad": "Temiz Su Borusu", "Kategori": "Boru", "Aciklama": "Temiz su boru toplamı", "NesneTuru": "Boru", "EslesmeDeseni": "*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-GALVANIZ-BORU", "Ad": "Galvaniz Boru", "Kategori": "Boru", "Aciklama": "Galvaniz temiz su borusu", "NesneTuru": "Boru", "EslesmeDeseni": "*GALVANIZ*BORU*|*GALV*PIPE*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-PPR-BORU", "Ad": "PPR Temiz Su Borusu", "Kategori": "Boru", "Aciklama": "PPR temiz su borusu", "NesneTuru": "Boru", "EslesmeDeseni": "*PPR*BORU*|*PPR*PIPE*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-DIRSEK", "Ad": "Temiz Su Dirseği", "Kategori": "Dirsek", "Aciklama": "Hat yön değişim parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*DIRSEK*|*ELBOW*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-TE", "Ad": "Temiz Su Te", "Kategori": "Te", "Aciklama": "Branşman parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*_TE_*|*-TE-*|*TEE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-RED", "Ad": "Temiz Su Redüksiyonu", "Kategori": "Redüksiyon", "Aciklama": "Çap geçiş parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*REDUKSIYON*|*REDUCER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-VANA", "Ad": "Temiz Su Vanası", "Kategori": "Vana", "Aciklama": "Hat kesme vanası", "NesneTuru": "Blok", "EslesmeDeseni": "*VANA*|*VALVE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-CEKVALF", "Ad": "Temiz Su Çek Valfi", "Kategori": "Vana", "Aciklama": "Tek yönlü akış elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*CEK*VALF*|*CHECK*VALVE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-KURESEL-VANA", "Ad": "Temiz Su Küresel Vanası", "Kategori": "Vana", "Aciklama": "Küresel hat vanası", "NesneTuru": "Blok", "EslesmeDeseni": "*KURESEL*VANA*|*BALL*VALVE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-MANSON", "Ad": "Temiz Su Manşonu", "Kategori": "Bağlantı", "Aciklama": "Düz boru birleştirme parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*MANSON*|*SOCKET*|*COUPLING*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-RAKOR", "Ad": "Temiz Su Rakoru", "Kategori": "Bağlantı", "Aciklama": "Sökülebilir bağlantı parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*RAKOR*|*UNION*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-NIPEL", "Ad": "Temiz Su Nipeli", "Kategori": "Bağlantı", "Aciklama": "Dişli bağlantı nipeli", "NesneTuru": "Fitting", "EslesmeDeseni": "*NIPEL*|*NIPPLE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-ADAPTOR", "Ad": "Temiz Su Adaptörü", "Kategori": "Adaptör", "Aciklama": "Dişli geçiş adaptörü", "NesneTuru": "Fitting", "EslesmeDeseni": "*ADAPTOR*|*ADAPTER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-FLANS", "Ad": "Temiz Su Flanşı", "Kategori": "Bağlantı", "Aciklama": "Flanşlı bağlantı parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*FLANS*|*FLANGE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-KOR-TAPA", "Ad": "Temiz Su Kör Tapası", "Kategori": "Bağlantı", "Aciklama": "Hat sonu kapatma parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*KOR*TAPA*|*END*CAP*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-PISLIK-TUTUCU", "Ad": "Temiz Su Pislik Tutucu", "Kategori": "Vana", "Aciklama": "Hat filtresi", "NesneTuru": "Blok", "EslesmeDeseni": "*PISLIK*TUTUCU*|*STRAINER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-BASINC-DUSURUCU", "Ad": "Basınç Düşürücü Vana", "Kategori": "Vana", "Aciklama": "Hat basınç düşürücü", "NesneTuru": "Blok", "EslesmeDeseni": "*BASINC*DUSURUCU*|*PRESSURE*REDUCING*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-KELEPCE", "Ad": "Temiz Su Kelepçesi", "Kategori": "Askı", "Aciklama": "Boru sabitleme elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*KELEPCE*|*CLAMP*|*HANGER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "TS-MANUEL", "Ad": "Manuel Temiz Su Parçası", "Kategori": "Manuel", "Aciklama": "Projeye özel elle tanımlanan parça", "NesneTuru": "Blok", "EslesmeDeseni": "*TS*MANUEL*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 }
+  ]
+}

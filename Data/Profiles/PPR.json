@@ -1,0 +1,38 @@
+{
+  "SchemaVersion": 1,
+  "TesisatTipi": "PPR",
+  "MaksBoruBoyu": 4000.0,
+  "LayerDesenleri": ["*PPR*", "*VANA*", "*KELEPCE*", "*ASKI*", "*JANT*", "*FLANS*"],
+  "FittingBlokDesenleri": ["*"],
+  "BagliEkipmanlar": [
+    { "Kod": "PPR-ASKI-ONERI", "Ad": "PPR Boru Kelepçesi", "Kategori": "Askı", "HesapTuru": "BoruMetreAraligi", "Deger": 1.5, "Birim": "adet", "BirimFiyat": 0.0, "Aciklama": "Varsayılan 1,5 metre aralık; sahaya göre düzenlenebilir." },
+    { "Kod": "PPR-IZOLASYON-ONERI", "Ad": "PPR Boru İzolasyonu", "Kategori": "İzolasyon", "HesapTuru": "BoruYuzeyAlaniCarpani", "Deger": 1.0, "Birim": "m2", "BirimFiyat": 0.0, "Aciklama": "Boru dış yüzey alanına göre öneri." }
+  ],
+  "Katsayilar": { "FirePayi": 1.03 },
+  "Malzemeler": [
+    { "Kod": "PPR-BORU", "Ad": "PPR Boru", "Kategori": "Boru", "Aciklama": "PPR boru toplamı", "NesneTuru": "Boru", "EslesmeDeseni": "*", "DN": 0, "Birim": "mm", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-MANSON", "Ad": "PPR Manşon", "Kategori": "Bağlantı", "Aciklama": "Düz boru birleştirme parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*MANSON*|*PPR*SOCKET*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-DIRSEK-90", "Ad": "PPR Dirsek 90°", "Kategori": "Dirsek", "Aciklama": "90 derece PPR dirsek", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*DIRSEK*90*|*PPR*ELBOW*90*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-DIRSEK-45", "Ad": "PPR Dirsek 45°", "Kategori": "Dirsek", "Aciklama": "45 derece PPR dirsek", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*DIRSEK*45*|*PPR*ELBOW*45*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-TE-ESIT", "Ad": "PPR Eşit Te", "Kategori": "Te", "Aciklama": "Üç ağzı aynı çapta PPR te", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*ESIT*TE*|*PPR*EQUAL*TEE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-TE-INEGAL", "Ad": "PPR İnegal Te", "Kategori": "Te", "Aciklama": "Branş ağzı küçük PPR te", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*INEGAL*TE*|*PPR*REDUCING*TEE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-RED", "Ad": "PPR Redüksiyon", "Kategori": "Redüksiyon", "Aciklama": "PPR çap geçiş parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*REDUKSIYON*|*PPR*REDUCER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-RED-BURCU", "Ad": "PPR Redüksiyon Burcu", "Kategori": "Redüksiyon", "Aciklama": "İçten çap düşürme parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*RED*BURC*|*PPR*REDUCING*BUSH*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-RAKOR", "Ad": "PPR Rakor", "Kategori": "Bağlantı", "Aciklama": "Sökülebilir PPR bağlantısı", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*RAKOR*|*PPR*UNION*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-NIPEL", "Ad": "PPR Nipel", "Kategori": "Bağlantı", "Aciklama": "Dişli PPR bağlantı nipeli", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*NIPEL*|*PPR*NIPPLE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-ADAPTOR-IC", "Ad": "PPR İç Dişli Adaptör", "Kategori": "Adaptör", "Aciklama": "PPR'dan iç dişe geçiş", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*IC*DIS*ADAPTOR*|*PPR*FEMALE*ADAPTER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-ADAPTOR-DIS", "Ad": "PPR Dış Dişli Adaptör", "Kategori": "Adaptör", "Aciklama": "PPR'dan dış dişe geçiş", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*DIS*DIS*ADAPTOR*|*PPR*MALE*ADAPTER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-DIRSEK-IC-DISLI", "Ad": "PPR İç Dişli Dirsek", "Kategori": "Dirsek", "Aciklama": "İç dişli PPR dirsek", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*IC*DIS*DIRSEK*|*PPR*FEMALE*ELBOW*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-DIRSEK-DIS-DISLI", "Ad": "PPR Dış Dişli Dirsek", "Kategori": "Dirsek", "Aciklama": "Dış dişli PPR dirsek", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*DIS*DIS*DIRSEK*|*PPR*MALE*ELBOW*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-TE-IC-DISLI", "Ad": "PPR İç Dişli Te", "Kategori": "Te", "Aciklama": "İç dişli branşlı PPR te", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*IC*DIS*TE*|*PPR*FEMALE*TEE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-TE-DIS-DISLI", "Ad": "PPR Dış Dişli Te", "Kategori": "Te", "Aciklama": "Dış dişli branşlı PPR te", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*DIS*DIS*TE*|*PPR*MALE*TEE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-KOR-TAPA", "Ad": "PPR Kör Tapa", "Kategori": "Bağlantı", "Aciklama": "PPR hat sonu kapatma parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*KOR*TAPA*|*PPR*END*CAP*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-VANA-KURESEL", "Ad": "PPR Küresel Vana", "Kategori": "Vana", "Aciklama": "PPR küresel hat vanası", "NesneTuru": "Blok", "EslesmeDeseni": "*PPR*KURESEL*VANA*|*PPR*BALL*VALVE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-CEKVALF", "Ad": "PPR Çek Valf", "Kategori": "Vana", "Aciklama": "PPR tek yönlü akış elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*PPR*CEK*VALF*|*PPR*CHECK*VALVE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-PISLIK-TUTUCU", "Ad": "PPR Pislik Tutucu", "Kategori": "Vana", "Aciklama": "Hat filtresi", "NesneTuru": "Blok", "EslesmeDeseni": "*PPR*PISLIK*TUTUCU*|*PPR*STRAINER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-FLANS-ADAPTOR", "Ad": "PPR Flanş Adaptörü", "Kategori": "Adaptör", "Aciklama": "PPR flanş geçiş parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*FLANS*ADAPTOR*|*PPR*FLANGE*ADAPTER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-DUVAR-DISKI", "Ad": "PPR Duvar Diski", "Kategori": "Bağlantı", "Aciklama": "Batarya ve duvar bağlantı parçası", "NesneTuru": "Fitting", "EslesmeDeseni": "*PPR*DUVAR*DISK*|*PPR*WALL*PLATE*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-KELEPCE", "Ad": "PPR Boru Kelepçesi", "Kategori": "Askı", "Aciklama": "PPR boru sabitleme elemanı", "NesneTuru": "Blok", "EslesmeDeseni": "*PPR*KELEPCE*|*PPR*CLAMP*|*PPR*HANGER*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 },
+    { "Kod": "PPR-MANUEL", "Ad": "Manuel PPR Parçası", "Kategori": "Manuel", "Aciklama": "Projeye özel elle tanımlanan parça", "NesneTuru": "Blok", "EslesmeDeseni": "*PPR*MANUEL*", "DN": 0, "Birim": "adet", "BirimFiyat": 0.0, "Katsayi": 1.0 }
+  ]
+}
