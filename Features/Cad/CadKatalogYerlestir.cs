@@ -63,6 +63,23 @@ namespace MetrajPanel.Features.Cad
                     + (aski > 0 ? " | DN" + kalem.Dn + " askı aralığı " + aski + "m" : "")
                     + " (kurala göre yerleştir)");
             }
+            else
+            {
+                // Fikir 11: standart dışı kalem uyarısı.
+                ed.WriteMessage("\n  UYARI: '" + kalem.Disiplin + "' için standart kural seti yok — bu kalem standart dışı olabilir.");
+            }
+
+            // Fikir 8: aynı disiplinde fitting (blok) varsa otomatik öner.
+            if (kalem.BlokDesenleri.Count > 0 && blok == null)
+                ed.WriteMessage("\n  İpucu: bu kalem için blok bulunamadı; aynı disiplinde fitting kütüphaneden seçilebilir (Kalem Seç).");
+
+            // Fikir 4: izolasyon kalemi ise askı oversize (izolasyon dışı) göster.
+            if ((kalem.Kategori ?? "").IndexOf("izol", StringComparison.OrdinalIgnoreCase) >= 0 && kalem.Dn > 0)
+            {
+                var iz = Core.Motor.FabrikasyonMotoru.IzolasyonOversize(kalem.Dn, 25.0);
+                ed.WriteMessage("\n  İzolasyon: DN" + kalem.Dn + " boru dış " + iz.BoruDisCapMm + "mm"
+                    + " → askı iç çap " + iz.AskıIcCapMm + "mm (oversize +" + iz.OversizeArtışMm + "mm).");
+            }
 
             int adet = 0;
             while (true)

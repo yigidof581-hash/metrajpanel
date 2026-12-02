@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "kaynak": "Fabrikasyon ek parcalar (videodan fikir 10)",
+  "malzemeler": [
+    { "kod": "FAB-SHAPED-NIPPLE", "ad": "Shaped Nipple (şekilli nişel)", "kategori": "Fabrikasyon", "disiplin": "GEN", "olcum_tipi": "nokta", "dn": 50, "birim": "adet", "eslesme_deseni": "*SHAPED*NIPPLE*|*NISSEL*", "blok_desenleri": ["*SHAPED*", "*NIPPLE*"], "layer_desenleri": [] },
+    { "kod": "FAB-MITERED-ELBOW", "ad": "Mitered Dirsek (kesik dirsek)", "kategori": "Fabrikasyon", "disiplin": "GEN", "olcum_tipi": "nokta", "dn": 65, "birim": "adet", "eslesme_deseni": "*MITER*|*MITRED*", "blok_desenleri": ["*MITER*"], "layer_desenleri": [] },
+    { "kod": "FAB-BRANCH-WELD", "ad": "Branch Weld (dal kaynağı)", "kategori": "Fabrikasyon", "disiplin": "GEN", "olcum_tipi": "nokta", "dn": 80, "birim": "adet", "eslesme_deseni": "*BRANCH*WELD*|*DAL*KAYNAK*", "blok_desenleri": ["*BRANCH*"], "layer_desenleri": [] },
+    { "kod": "FAB-FISH-MOUTH", "ad": "Fish Mouth (balık ağzı kesim)", "kategori": "Fabrikasyon", "disiplin": "GEN", "olcum_tipi": "nokta", "dn": 100, "birim": "adet", "eslesme_deseni": "*FISH*MOUTH*|*BALIK*AGZI*", "blok_desenleri": ["*FISH*"], "layer_desenleri": [] },
+    { "kod": "FAB-45-TAKEOFF", "ad": "45° Açılı Take-off", "kategori": "Fabrikasyon", "disiplin": "GEN", "olcum_tipi": "nokta", "dn": 50, "birim": "adet", "eslesme_deseni": "*45*TAKEOFF*|*45*ACILI*", "blok_desenleri": ["*TAKEOFF*"], "layer_desenleri": [] }
+  ]
+}
