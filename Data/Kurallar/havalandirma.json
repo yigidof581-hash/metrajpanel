@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "disiplin": "Havalandirma",
+  "standart": "SMACNA / EN 1507",
+  "max_boru_boyu_m": 6.0,
+  "kanal": {
+    "max_aski_m": 3.0,
+    "min_aski_m": 0.0,
+    "birim": "adet"
+  },
+  "aski_araligi_m": {
+    "100": 2.4, "200": 2.7, "300": 3.0,
+    "400": 3.0, "500": 3.5, "800": 4.0,
+    "1000": 4.5, "1250": 5.0
+  },
+  "varsayilan_aski_m": 3.0,
+  "notlar": "SMACNA kanal askı aralıkları kanal genişliğine göre; ağır kanallarda karelenir."
+}

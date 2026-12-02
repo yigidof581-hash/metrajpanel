@@ -39,11 +39,17 @@ namespace MetrajPanel
         // Panelde seçilen disiplin; analizde kalem öneki ve katalog seçimi için kullanılır.
         private TesisatTipi? _seciliProfil;
 
+        /// <summary>Panelde seçili disiplin profili (katalog seçici için).</summary>
+        public TesisatTipi? SeciliProfil => _seciliProfil;
+
         public ObservableCollection<PanelKalem> MetrajListesi { get; } = new ObservableCollection<PanelKalem>();
         public ObservableCollection<PanelOzet> OzetListesi { get; } = new ObservableCollection<PanelOzet>();
         public ObservableCollection<string> LogListesi { get; } = new ObservableCollection<string>();
         public ObservableCollection<EkipmanKalem> EkipmanListesi { get; } = new ObservableCollection<EkipmanKalem>();
         public ObservableCollection<MahalBilgisi> MahalListesi { get; } = new ObservableCollection<MahalBilgisi>();
+
+        /// <summary>AutoCAD'deki gerçek katmanlar (her biri işaretli; tik kaldırılınca elenir).</summary>
+        public ObservableCollection<KatmanSecim> KatmanSecimler { get; } = new ObservableCollection<KatmanSecim>();
 
         /// <summary>
         /// Panelde seçilebilir tesisat profilleri (disiplin).
@@ -370,6 +376,10 @@ namespace MetrajPanel
                 Log("Okunan: " + sonuc.Okunan + ", atlanan: " + sonuc.Atlanan +
                     ", tekillestirilen: " + sonuc.Tekillestirilen +
                     ", toplam boru: " + Math.Round(sonuc.ToplamUzunluk, 2) + " m");
+
+                // Sonuç varsa ayrı ekranda göster.
+                if (MetrajListesi.Count > 0)
+                    new MetrajSonucPenceresi(this).Show();
             }
             catch (System.Exception ex)
             {
@@ -387,6 +397,54 @@ namespace MetrajPanel
                 return;
             }
             AnalizEt();
+        }
+
+        /// <summary>AutoCAD'deki gerçek katmanları okur, listeyi doldurur (hepsi işaretli).</summary>
+        public void KatmanlariYukle()
+        {
+            var belge = PanelServices.AktifDocument;
+            if (belge == null)
+            {
+                Log("Katman listesi: aktif AutoCAD belgesi yok.");
+                return;
+            }
+
+            try
+            {
+                var adlar = new List<string>();
+                using (DocumentLock kilit = belge.LockDocument())
+                using (Transaction tr = belge.Database.TransactionManager.StartOpenCloseTransaction())
+                {
+                    BlockTable bt = tr.GetObject(belge.Database.BlockTableId, OpenMode.ForRead) as BlockTable;
+                    foreach (ObjectId id in bt)
+                    {
+                        var ltr = tr.GetObject(id, OpenMode.ForRead) as LayerTableRecord;
+                        if (ltr != null) adlar.Add(ltr.Name);
+                    }
+                }
+
+                adlar.Sort(StringComparer.OrdinalIgnoreCase);
+                KatmanSecimler.Clear();
+                foreach (var a in adlar) KatmanSecimler.Add(new KatmanSecim { Ad = a, IsChecked = true });
+
+                // Aktifse işaretli katman adlarını filtreye yaz (motor bunu kullanır).
+                SeciliKatmanlariFiltreyeYaz();
+
+                Log("Katman listesi yüklendi: " + KatmanSecimler.Count + " katman (hepsi işaretli).");
+                DurumMetni = KatmanSecimler.Count + " katman listelendi.";
+            }
+            catch (System.Exception ex)
+            {
+                Log("Katman listesi hatası: " + ex.Message);
+            }
+        }
+
+        /// <summary>İşaretli katmanları virgülle ayrılmış filtre metnine yazar.</summary>
+        public void SeciliKatmanlariFiltreyeYaz()
+        {
+            var secili = KatmanSecimler.Where(k => k.IsChecked).Select(k => k.Ad).ToList();
+            KatmanFiltresi = string.Join(",", secili);
+            KatmanAktif = secili.Count > 0 && secili.Count < KatmanSecimler.Count;
         }
 
         /// <summary>Seçilen tesisat profilden filtreleri yükler (katman + blok desenleri).</summary>
@@ -1241,6 +1299,30 @@ namespace MetrajPanel
             var alan = OcAraclar.KorumaAlaniTasarla(noktalar, 2.0);
             Log("Koruma alanı: " + alan.Count + " köşe noktası.");
             DurumMetni = "Koruma alanı tasarlandı";
+        }
+
+        /// <summary>Toplu tarama penceresini açar (METRAJTARA — OdaOku.exe, AutoCAD'siz).</summary>
+        public void TopluTaramaAc()
+        {
+            var belge = PanelServices.AktifDocument;
+            if (belge == null)
+            {
+                Log("Aktif AutoCAD belgesi yok.");
+                DurumMetni = "Belge yok";
+                return;
+            }
+
+            try
+            {
+                belge.SendStringToExecute("METRAJTARA\n", true, false, false);
+                DurumMetni = "Toplu tarama penceresi açılıyor...";
+                Log("AutoCAD komut satırından METRAJTARA istendi. Toplu tarama penceresi açılacak.");
+            }
+            catch (System.Exception ex)
+            {
+                Log("Toplu tarama hatası: " + ex.Message);
+                DurumMetni = "Toplu tarama hatası";
+            }
         }
 
         public void YaziyiGuncelle()
@@ -2508,6 +2590,23 @@ namespace MetrajPanel
     {
         public string Kategori { get; set; } = string.Empty;
         public double ToplamMiktar { get; set; }
+    }
+
+    /// <summary>
+    /// Katman filtresi için bir satır: AutoCAD katman adı + işaret durumu.
+    /// </summary>
+    public class KatmanSecim : INotifyPropertyChanged
+    {
+        private bool _isChecked = true;
+        public string Ad { get; set; } = string.Empty;
+        public bool IsChecked
+        {
+            get => _isChecked;
+            set { if (_isChecked != value) { _isChecked = value; OnPropertyChanged(nameof(IsChecked)); } }
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+        private void OnPropertyChanged(string ad) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(ad));
     }
 
     /// <summary>

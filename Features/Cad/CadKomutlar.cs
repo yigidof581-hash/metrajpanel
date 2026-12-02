@@ -154,5 +154,15 @@ namespace MetrajPanel.Features.Cad
             if (doc == null) return;
             CadKopru.Calistir(doc, (tr, db, ed) => CadKoridor.KorumaAlani(tr, db, ed), "MPKORUMA");
         }
+
+        // --- B Faz 1: kütüphaneden seçilen kalemi yerleştirme ---
+
+        [CommandMethod("MPLIBYERLESTIR")]
+        public void Yerlestir()
+        {
+            var doc = CadKopru.Belge;
+            if (doc == null) return;
+            CadKopru.Calistir(doc, (tr, db, ed) => CadKatalogYerlestir.Yerlestir(tr, db, ed), "MPLIBYERLESTIR");
+        }
     }
 }

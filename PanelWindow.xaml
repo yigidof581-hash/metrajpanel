@@ -8,9 +8,9 @@
              Background="#F5F8FC">
     <UserControl.Resources>
         <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF"/>
-        <SolidColorBrush x:Key="BorderBrushSoft" Color="#D8E2ED"/>
-        <SolidColorBrush x:Key="AccentBrush" Color="#1F5FAE"/>
-        <SolidColorBrush x:Key="GhostBrush" Color="#ECF2F8"/>
+        <SolidColorBrush x:Key="BorderBrushSoft" Color="#E0E0E0"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#00897B"/>
+        <SolidColorBrush x:Key="GhostBrush" Color="#E0F2F1"/>
         <SolidColorBrush x:Key="SuccessBrush" Color="#E6F4EA"/>
         <SolidColorBrush x:Key="WarningBrush" Color="#FFF8E6"/>
         <SolidColorBrush x:Key="ErrorBrush" Color="#FDECEA"/>
@@ -19,14 +19,14 @@
             <Setter Property="Background" Value="{StaticResource CardBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Padding" Value="12"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Padding" Value="14"/>
             <Setter Property="Margin" Value="0,0,0,8"/>
         </Style>
 
         <Style TargetType="Button" x:Key="PrimaryButtonStyle">
-            <Setter Property="Height" Value="32"/>
-            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Padding" Value="14,0"/>
             <Setter Property="Margin" Value="0,0,6,6"/>
             <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
             <Setter Property="Foreground" Value="White"/>
@@ -34,23 +34,38 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="18"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <Style TargetType="Button" x:Key="SecondaryButtonStyle" BasedOn="{StaticResource PrimaryButtonStyle}">
             <Setter Property="Background" Value="{StaticResource GhostBrush}"/>
-            <Setter Property="Foreground" Value="#274766"/>
+            <Setter Property="Foreground" Value="#00695C"/>
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}"/>
         </Style>
 
         <Style TargetType="TextBlock" x:Key="SectionTitleStyle">
-            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontSize" Value="15"/>
             <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="#23425E"/>
-            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Foreground" Value="#00897B"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
         </Style>
 
         <Style TargetType="TextBlock" x:Key="LabelStyle">
-            <Setter Property="Foreground" Value="#5B738B"/>
+            <Setter Property="Foreground" Value="#607D8B"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Margin" Value="0,0,0,4"/>
         </Style>
@@ -80,12 +95,20 @@
 
         <Style TargetType="DataGrid">
             <Setter Property="GridLinesVisibility" Value="Horizontal"/>
-            <Setter Property="AlternatingRowBackground" Value="#F7FAFD"/>
+            <Setter Property="AlternatingRowBackground" Value="#F1F8F7"/>
             <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="#D8E2ED"/>
+            <Setter Property="BorderBrush" Value="#E0E0E0"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="RowHeight" Value="28"/>
+            <Setter Property="RowHeight" Value="30"/>
             <Setter Property="FontSize" Value="12"/>
+        </Style>
+
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#00897B"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="BorderBrush" Value="#00897B"/>
         </Style>
 
         <Style TargetType="DataGridRow">
@@ -115,20 +138,26 @@
         </Grid.RowDefinitions>
 
         <!-- Başlık -->
-        <Border Grid.Row="0" Background="#1F5FAE" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+        <Border Grid.Row="0" CornerRadius="16" Padding="14" Margin="0,0,0,10">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#00897B" Offset="0"/>
+                    <GradientStop Color="#00ACC1" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel>
-                    <TextBlock Text="PANEL" Foreground="White" FontSize="20" FontWeight="Bold"/>
-                    <TextBlock Text="AutoCAD Metraj Paneli" Foreground="#D8E8F5" FontSize="12" Margin="0,2,0,0"/>
+                    <TextBlock Text="⚙ Metraj Panel" Foreground="White" FontSize="20" FontWeight="Bold"/>
+                    <TextBlock Text="AutoCAD Metraj Paneli" Foreground="#E0F7FA" FontSize="12" Margin="0,2,0,0"/>
                 </StackPanel>
-                <Border Grid.Column="1" Background="#1A3557" CornerRadius="8" Padding="10">
+                <Border Grid.Column="1" Background="#33000000" CornerRadius="12" Padding="10">
                     <StackPanel>
                         <TextBlock Text="Durum" Foreground="White" FontWeight="Bold" FontSize="12"/>
-                        <TextBlock Text="{Binding DurumMetni}" Foreground="#D4E6F5" FontSize="11" Margin="0,4,0,0"/>
+                        <TextBlock Text="{Binding DurumMetni}" Foreground="#E0F7FA" FontSize="11" Margin="0,4,0,0"/>
                     </StackPanel>
                 </Border>
             </Grid>
@@ -199,6 +228,8 @@
             <!-- Dördüncü sıra: etkileşimli çizim komutları -->
             <WrapPanel Margin="0,2,0,0">
                 <TextBlock Text="Etkileşimli:" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#274766" FontWeight="SemiBold"/>
+                <Button Content="Kalem Seç (Kütüphane)" Click="BtnKalemSec_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Kütüphaneden (1.486 kalem) disiplin+kalem seç, fareyle yerleştir (MPLIBYERLESTIR)"/>
                 <Button Content="Borla" Click="BtnBorla_Click" Style="{StaticResource SecondaryButtonStyle}"
                         ToolTip="Nokta nokta boru çizer, DN'yi katmana yazar (MPBORLA)"/>
                 <Button Content="Çoklu Borla" Click="BtnCokluBorla_Click" Style="{StaticResource SecondaryButtonStyle}"
@@ -207,12 +238,19 @@
                         ToolTip="Vana bloğu ekler; blok yoksa daire işareti (MPVANA)"/>
                 <Button Content="Kelepçe Ekle" Click="BtnKelepceEkle_Click" Style="{StaticResource SecondaryButtonStyle}"
                         ToolTip="Askı/kelepçe bloğu ekler; blok yoksa daire (MPKELEPCE)"/>
-                <Button Content="Jant Ekle" Click="BtnJantEkle_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Jant/flanş bloğu ekler; blok yoksa daire+artı (MPJANT)"/>
+                <Button Content="Fitting Ekle" Click="BtnJantEkle_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Fitting (dirsek/te/flans/manşon) bloğu ekler; blok yoksa daire+artı (MPJANT)"/>
                 <Button Content="Koridor Birleştir" Click="BtnKoridor_Click" Style="{StaticResource SecondaryButtonStyle}"
                         ToolTip="Uç uca çizgileri toleransla birleştirip polyline yapar (MPKORIDOR)"/>
                 <Button Content="Koruma Alanı" Click="BtnKoruma_Click" Style="{StaticResource SecondaryButtonStyle}"
                         ToolTip="Kapalı eğriden offset ile koruma alanı üretir (MPKORUMA)"/>
+            </WrapPanel>
+
+            <!-- Beşinci sıra: AutoCAD'siz toplu tarama (Oda) -->
+            <WrapPanel Margin="0,2,0,0">
+                <TextBlock Text="Toplu:" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#274766" FontWeight="SemiBold"/>
+                <Button Content="Toplu Tarama (Oda)" Click="BtnTopluTarama_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Klasördeki DWG/DXF'leri AutoCAD'siz OdaOku.exe ile toplu tarar (METRAJTARA)"/>
             </WrapPanel>
             </StackPanel>
         </Border>
@@ -231,26 +269,47 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
                     <TextBlock Text="Filtreler" Style="{StaticResource SectionTitleStyle}"/>
 
-                    <TextBlock Grid.Row="1" Text="Katman Filtresi" Style="{StaticResource LabelStyle}"/>
-                    <TextBox x:Name="txtKatmanFiltresi" Grid.Row="2"
-                             Text="*YANGIN*,*YNGN*,*SPRINK*,*HIDRANT*,*FIRE*,*PPR*,*PVC*,*ISITMA*,*RADYATOR*,*TEMIZ*,*ATIK*,*DRENAJ*,*DOGALGAZ*,*BASINCLI*,*KANAL*,*HAVAND*,*IZOLASYON*,*BORU*,*PIPE*,*DUCT*"
-                             ToolTip="Virgülle ayrılmış katman desenleri (* joker). Boş bırakılırsa tüm katmanlar."/>
-
-                    <TextBlock Grid.Row="3" Text="Blok Anahtar Kelimeler" Style="{StaticResource LabelStyle}"/>
-                    <TextBox x:Name="txtBlokFiltresi" Grid.Row="4"
-                             Text="*"
-                             ToolTip="Virgülle ayrılmış blok desenleri. * = tüm bloklar"/>
-
-                    <StackPanel Grid.Row="5" Margin="0,12,0,0">
-                        <CheckBox x:Name="chkKatmanAktif" Content="Katman filtresi aktif" IsChecked="False"/>
-                        <CheckBox x:Name="chkBlokAktif" Content="Blok filtresi aktif" IsChecked="False"/>
+                    <!-- Katmanlar: Excel filtre gibi — oka basınca altta açılır liste -->
+                    <StackPanel Grid.Row="1" Margin="0,4,0,2">
+                        <ToggleButton x:Name="btnKatmanDropdown" Content="Katmanlar  ▾" Click="BtnKatmanDropdown_Click"
+                                      Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch"
+                                      ToolTip="AutoCAD'deki tüm katmanlar (Excel filtresi gibi); tik kaldır = ele"/>
+                        <Popup x:Name="popKatmanlar" Placement="Bottom" StaysOpen="False"
+                               PlacementTarget="{Binding ElementName=btnKatmanDropdown}"
+                               Opened="PopKatmanlar_Opened">
+                            <Border Background="White" BorderBrush="#CDD5E1" BorderThickness="1" CornerRadius="6"
+                                    Width="260" Padding="8">
+                                <StackPanel>
+                                    <TextBox x:Name="txtKatmanAra" Text="Ara..." Margin="0,0,0,6"
+                                             GotFocus="TxtKatmanAra_GotFocus" LostFocus="TxtKatmanAra_LostFocus"
+                                             TextChanged="TxtKatmanAra_TextChanged"/>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="240">
+                                        <ItemsControl x:Name="icKatmanlar">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox Content="{Binding Ad}" IsChecked="{Binding IsChecked, Mode=TwoWay}" Margin="0,1"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                                        <Button Content="Tümü" Click="BtnKatmanTum_Click" Margin="0,0,4,0" Padding="6,2"/>
+                                        <Button Content="Hiçbiri" Click="BtnKatmanHic_Click" Margin="0,0,4,0" Padding="6,2"/>
+                                        <Button Content="Uygula" Click="BtnKatmanUygula_Click" Padding="6,2"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
                     </StackPanel>
+
+                    <TextBlock Grid.Row="2" Text="Blok: * (tümü)" Style="{StaticResource LabelStyle}" Margin="0,6,0,0"
+                               VerticalAlignment="Top"
+                               ToolTip="Blok filtresi sabit: tüm bloklar"/>
                 </Grid>
             </Border>
 

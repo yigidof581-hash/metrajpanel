@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "disiplin": "Yangin",
+  "standart": "NFPA 13 / EN 12845",
+  "max_boru_boyu_m": 6.0,
+  "sprinkler": {
+    "max_aralik_m": 4.6,
+    "min_aralik_m": 0.0,
+    "kenar_bosluk_m": 0.15,
+    "birim": "adet"
+  },
+  "aski_araligi_m": {
+    "25": 1.5, "32": 1.8, "40": 2.1, "50": 2.4,
+    "65": 2.7, "80": 3.0, "100": 3.5, "125": 3.8,
+    "150": 4.2, "200": 4.6
+  },
+  "varsayilan_aski_m": 3.0,
+  "notlar": "Sprinkler aralığı tehlike sınıfına göre değişir; tablo hafif tehlike (LH) varsayımıdır."
+}

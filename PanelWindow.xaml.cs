@@ -1,4 +1,6 @@
-﻿using System.Windows;
+﻿using System;
+using System.Linq;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using MetrajPanel.Core;
@@ -23,10 +25,8 @@ namespace MetrajPanel
             if (cmbTesisatProfili.SelectedItem is TesisatTipi tip)
             {
                 vm.ProfilUygula(tip);
-                txtKatmanFiltresi.Text = vm.KatmanFiltresi;
-                txtBlokFiltresi.Text = vm.BlokFiltresi;
-                // Profil seçimi katman filtresini açar; kullanıcı isterse kutuyu kapatabilir.
-                if (chkKatmanAktif != null) chkKatmanAktif.IsChecked = vm.KatmanAktif;
+                // Katman listesi varsa işaretli hallerini filtreye yazar.
+                vm.SeciliKatmanlariFiltreyeYaz();
             }
         }
 
@@ -37,16 +37,68 @@ namespace MetrajPanel
                 vm.DosyaSec();
         }
 
+        private void BtnKatmanDropdown_Click(object sender, RoutedEventArgs e)
+        {
+            // Popup ToggleButton ile açılır; asıl yükleme PopKatmanlar_Opened'da.
+            var vm = DataContext as PanelViewModel;
+            if (vm != null && vm.KatmanSecimler.Count == 0) vm.KatmanlariYukle();
+        }
+
+        private void PopKatmanlar_Opened(object sender, EventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm == null) return;
+            if (icKatmanlar != null) icKatmanlar.ItemsSource = vm.KatmanSecimler;
+        }
+
+        private void TxtKatmanAra_GotFocus(object sender, RoutedEventArgs e)
+        {
+            if (txtKatmanAra.Text == "Ara...") txtKatmanAra.Text = "";
+        }
+
+        private void TxtKatmanAra_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(txtKatmanAra.Text)) txtKatmanAra.Text = "Ara...";
+        }
+
+        private void TxtKatmanAra_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm == null || icKatmanlar == null) return;
+            string a = (txtKatmanAra.Text ?? "").Trim();
+            if (a.Length == 0 || a == "Ara...") { icKatmanlar.ItemsSource = vm.KatmanSecimler; return; }
+            icKatmanlar.ItemsSource = vm.KatmanSecimler
+                .Where(k => (k.Ad ?? "").IndexOf(a, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+        }
+
+        private void BtnKatmanTum_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm != null) foreach (var k in vm.KatmanSecimler) k.IsChecked = true;
+        }
+
+        private void BtnKatmanHic_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm != null) foreach (var k in vm.KatmanSecimler) k.IsChecked = false;
+        }
+
+        private void BtnKatmanUygula_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm != null) vm.SeciliKatmanlariFiltreyeYaz();
+            if (popKatmanlar != null) popKatmanlar.IsOpen = false;
+        }
+
         private void BtnAnalizEt_Click(object sender, RoutedEventArgs e)
         {
             var vm = DataContext as PanelViewModel;
             if (vm == null)
                 return;
 
-            vm.KatmanFiltresi = txtKatmanFiltresi.Text;
-            vm.BlokFiltresi = txtBlokFiltresi.Text;
-            vm.KatmanAktif = chkKatmanAktif.IsChecked == true;
-            vm.BlokAktif = chkBlokAktif.IsChecked == true;
+            // İşaretli katmanları filtreye yaz (dinamik liste).
+            vm.SeciliKatmanlariFiltreyeYaz();
+            vm.BlokAktif = false; // blok filtresi sabit: tüm bloklar
 
             vm.AnalizEt();
         }
@@ -56,10 +108,8 @@ namespace MetrajPanel
             var vm = DataContext as PanelViewModel;
             if (vm != null)
             {
-                vm.KatmanFiltresi = txtKatmanFiltresi.Text;
-                vm.BlokFiltresi = txtBlokFiltresi.Text;
-                vm.KatmanAktif = chkKatmanAktif.IsChecked == true;
-                vm.BlokAktif = chkBlokAktif.IsChecked == true;
+                vm.SeciliKatmanlariFiltreyeYaz();
+                vm.BlokAktif = false;
                 vm.FiltreleriUygula();
             }
         }
@@ -323,6 +373,20 @@ namespace MetrajPanel
         {
             var vm = DataContext as PanelViewModel;
             if (vm != null) vm.KorumaAlaniTasarla();
+        }
+
+        // --- Beşinci sıra: AutoCAD'siz toplu tarama (Oda) ---
+
+        private void BtnTopluTarama_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm != null) vm.TopluTaramaAc();
+        }
+
+        private void BtnKalemSec_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm != null) new KatalogSecPenceresi(vm).Show();
         }
     }
 }
