@@ -34,21 +34,6 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="18"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="b" Property="Opacity" Value="0.85"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <Style TargetType="Button" x:Key="SecondaryButtonStyle" BasedOn="{StaticResource PrimaryButtonStyle}">
@@ -277,8 +262,8 @@
                     <!-- Katmanlar: Excel filtre gibi — oka basınca altta açılır liste -->
                     <StackPanel Grid.Row="1" Margin="0,4,0,2">
                         <ToggleButton x:Name="btnKatmanDropdown" Content="Katmanlar  ▾" Click="BtnKatmanDropdown_Click"
-                                      Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch"
-                                      ToolTip="AutoCAD'deki tüm katmanlar (Excel filtresi gibi); tik kaldır = ele"/>
+                                      HorizontalAlignment="Stretch" Cursor="Hand"
+                                      ToolTip="AutoCAD'deki tüm katmanları listeler; tik kaldır = ele"/>
                         <Popup x:Name="popKatmanlar" Placement="Bottom" StaysOpen="False"
                                PlacementTarget="{Binding ElementName=btnKatmanDropdown}"
                                Opened="PopKatmanlar_Opened">
