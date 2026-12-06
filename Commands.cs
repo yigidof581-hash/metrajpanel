@@ -29,17 +29,31 @@ namespace MetrajPanel
             var doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
 
+            // Şifre kilidi — yanlış/iptal ise panel açılmaz.
+            if (!PanelKilidi.Dogrula()) return;
+
             if (_panelPencere != null)
             {
                 _panelPencere.Activate();
                 return;
             }
 
+            // Pencere boyutu ekranın çalışma alanına göre ölçeklenir:
+            // yüksek DPI'da 900x600 fiziksel olarak devasa görünüyordu.
+            var alan = System.Windows.SystemParameters.WorkArea;
+            double w = System.Math.Min(640, System.Math.Max(460, alan.Width * 0.42));
+            double h = System.Math.Min(760, System.Math.Max(520, alan.Height * 0.88));
+
             _panelPencere = new Window
             {
                 Title = "Metraj Panel",
-                Width = 900,
-                Height = 600,
+                Width = w,
+                Height = h,
+                MinWidth = 460,
+                MinHeight = 480,
+                MaxWidth = alan.Width,
+                MaxHeight = alan.Height,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 Content = new PanelWindow()
             };
             _panelPencere.Closed += (s, e) => _panelPencere = null;
@@ -109,6 +123,15 @@ namespace MetrajPanel
             {
                 Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument.Editor.WriteMessage($"\nTEST HATA: {ex.Message}");
             }
+        }
+
+        // Panel şifresini değiştirir (önce mevcut şifre sorulur).
+        [CommandMethod("PANELKILIT")]
+        public void PanelKilit()
+        {
+            var doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
+            if (doc == null) return;
+            PanelKilidi.SifreDegistir();
         }
 
         // Aynı anda tek toplu tarama penceresi açık kalsın.

@@ -38,6 +38,7 @@ test-results/
 # --- Yedekler (yerel) ---
 *.yedek
 *.yedek-*
+yedek-*/
 *.bak
 *.orig
 

@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using MetrajPanel.Core;
+using MetrajPanel.Core.Motor;
 
 namespace MetrajPanel
 {
@@ -12,10 +13,43 @@ namespace MetrajPanel
     /// </summary>
     public partial class PanelWindow : UserControl
     {
+        private bool _logKaydirmaBekliyor;
+
         public PanelWindow()
         {
             InitializeComponent();
-            DataContext = new PanelViewModel();
+            var vm = new PanelViewModel();
+            DataContext = vm;
+            // İşlem Geçmişi otomatik olarak son satıra kaysın.
+            // ÖNEMLİ: ScrollIntoView, CollectionChanged içinde çağrılırsa WPF'in çizim
+            // (layout) işine girer ve "ItemsControl is inconsistent with its items source"
+            // hatasıyla AutoCAD'i çökertir. Bu yüzden kaydırma gecikmeli ve tek sefer yapılır.
+            vm.LogListesi.CollectionChanged += (s, e) =>
+            {
+                if (e.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Add) return;
+                if (_logKaydirmaBekliyor) return;
+                _logKaydirmaBekliyor = true;
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    _logKaydirmaBekliyor = false;
+                    if (lbLog == null || lbLog.Items.Count == 0) return;
+                    lbLog.ScrollIntoView(lbLog.Items[lbLog.Items.Count - 1]);
+                }), System.Windows.Threading.DispatcherPriority.Background);
+            };
+            // Panel açılınca katman ve blok listeleri hazır olsun.
+            // ApplicationIdle: pencere ilk çizimini bitirdikten sonra çalışır. Background
+            // önceliğinde log listesine yazmak ilk layout sırasında çökmeye yol açıyordu.
+            Loaded += (s, e) => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var vm2 = DataContext as PanelViewModel;
+                if (vm2 == null) return;
+                try
+                {
+                    if (vm2.KatmanSecimler.Count == 0) vm2.KatmanlariYukle();
+                    if (vm2.BlokSecimler.Count == 0) vm2.BloklariYukle();
+                }
+                catch { }
+            }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
         private void cmbTesisatProfili_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -27,7 +61,58 @@ namespace MetrajPanel
                 vm.ProfilUygula(tip);
                 // Katman listesi varsa işaretli hallerini filtreye yazar.
                 vm.SeciliKatmanlariFiltreyeYaz();
+                StandartKontrolleriniGuncelle(tip);
             }
+        }
+
+        /// <summary>Seçili profile göre standart adını ve parametre kutularını gösterir.</summary>
+        private void StandartKontrolleriniGuncelle(TesisatTipi tip)
+        {
+            bool yangin = tip == TesisatTipi.Yangin;
+            bool hava = tip == TesisatTipi.Havalandirma;
+            bool isitma = tip == TesisatTipi.Isitma;
+
+            if (cmbTehlike != null)
+                cmbTehlike.Visibility = yangin ? Visibility.Visible : Visibility.Collapsed;
+            if (cmbSmacna != null)
+                cmbSmacna.Visibility = hava ? Visibility.Visible : Visibility.Collapsed;
+            if (chkIzolasyon != null)
+                chkIzolasyon.Visibility = isitma ? Visibility.Visible : Visibility.Collapsed;
+
+            if (lblStandart != null)
+                lblStandart.Text = StandartDenetim.StandartAdi(tip);
+        }
+
+        /// <summary>Arayüzdeki standart parametrelerini ViewModel'e yazar.</summary>
+        private void DenetimAyarlariniUygula(PanelViewModel vm)
+        {
+            if (vm == null) return;
+
+            if (cmbTehlike?.SelectedItem is ComboBoxItem th && th.Tag is string ts)
+                vm.DenetimAyar.TehlikeSinifi = ts;
+
+            if (cmbSmacna?.SelectedItem is ComboBoxItem sm && sm.Tag is string sms
+                && int.TryParse(sms, out int pa))
+                vm.DenetimAyar.SmacnaBasincPa = pa;
+
+            if (chkIzolasyon != null)
+                vm.DenetimAyar.IzolasyonZorunlu = chkIzolasyon.IsChecked == true;
+        }
+
+        private void BtnDenetle_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm == null) return;
+
+            DenetimAyarlariniUygula(vm);
+            vm.DenetimCalistir();
+        }
+
+        private void BtnCakisma_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm == null) return;
+            vm.CakismaAc();
         }
 
         private void BtnDwgSec_Click(object sender, RoutedEventArgs e)
@@ -90,15 +175,72 @@ namespace MetrajPanel
             if (popKatmanlar != null) popKatmanlar.IsOpen = false;
         }
 
+        // ---- Blok filtresi ----
+
+        private void BtnBlokDropdown_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm != null && vm.BlokSecimler.Count == 0) vm.BloklariYukle();
+        }
+
+        private void PopBloklar_Opened(object sender, EventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm == null) return;
+            if (icBloklar != null) icBloklar.ItemsSource = vm.BlokSecimler;
+        }
+
+        private void TxtBlokAra_GotFocus(object sender, RoutedEventArgs e)
+        {
+            if (txtBlokAra.Text == "Ara...") txtBlokAra.Text = "";
+        }
+
+        private void TxtBlokAra_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(txtBlokAra.Text)) txtBlokAra.Text = "Ara...";
+        }
+
+        private void TxtBlokAra_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm == null || icBloklar == null) return;
+            string a = (txtBlokAra.Text ?? "").Trim();
+            if (a.Length == 0 || a == "Ara...") { icBloklar.ItemsSource = vm.BlokSecimler; return; }
+            icBloklar.ItemsSource = vm.BlokSecimler
+                .Where(k => (k.Ad ?? "").IndexOf(a, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+        }
+
+        private void BtnBlokTum_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm != null) foreach (var k in vm.BlokSecimler) k.IsChecked = true;
+        }
+
+        private void BtnBlokHic_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm != null) foreach (var k in vm.BlokSecimler) k.IsChecked = false;
+        }
+
+        private void BtnBlokUygula_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm != null) vm.SeciliBloklariFiltreyeYaz();
+            if (popBloklar != null) popBloklar.IsOpen = false;
+        }
+
         private void BtnAnalizEt_Click(object sender, RoutedEventArgs e)
         {
             var vm = DataContext as PanelViewModel;
             if (vm == null)
                 return;
 
-            // İşaretli katmanları filtreye yaz (dinamik liste).
+            // İşaretli katmanları ve blokları filtreye yaz (dinamik listeler).
             vm.SeciliKatmanlariFiltreyeYaz();
-            vm.BlokAktif = false; // blok filtresi sabit: tüm bloklar
+            vm.SeciliBloklariFiltreyeYaz();
+
+            // Standart parametrelerini analizden önce uygula (denetim bunları kullanır).
+            DenetimAyarlariniUygula(vm);
 
             vm.AnalizEt();
         }
@@ -109,7 +251,7 @@ namespace MetrajPanel
             if (vm != null)
             {
                 vm.SeciliKatmanlariFiltreyeYaz();
-                vm.BlokAktif = false;
+                vm.SeciliBloklariFiltreyeYaz();
                 vm.FiltreleriUygula();
             }
         }

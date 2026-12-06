@@ -24,7 +24,7 @@ namespace MetrajPanel
         private TextBlock _lblBaslik;
         private Button _btnExcel;
         private readonly List<string> _kolonlar = new List<string>
-            { "PozNo", "Tanim", "Kategori", "Birim", "Miktar", "Dn", "Durum", "Kaynak" };
+            { "PozNo", "Tanim", "Kategori", "Birim", "Miktar", "Dn", "Bmk", "Durum", "Kaynak" };
         private readonly Dictionary<string, CheckBox> _kolonChk = new Dictionary<string, CheckBox>();
         private readonly Dictionary<string, DataGridColumn> _kolonCol = new Dictionary<string, DataGridColumn>();
 
@@ -49,6 +49,7 @@ namespace MetrajPanel
             kok.Margin = new Thickness(12);
 
             var rows = new RowDefinition[4];
+            for (int i = 0; i < rows.Length; i++) rows[i] = new RowDefinition();
             rows[0].Height = GridLength.Auto;
             rows[1].Height = GridLength.Auto;
             rows[2].Height = new GridLength(1, GridUnitType.Star);
@@ -70,6 +71,8 @@ namespace MetrajPanel
             // Orta: metraj tablosu + özet (yan yana)
             var orta = new Grid();
             orta.SetValue(Grid.RowProperty, 2);
+            orta.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            orta.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             orta.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             orta.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
             orta.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
@@ -94,10 +97,12 @@ namespace MetrajPanel
             EkleKolon(_dgMetraj, "Birim", "Birim", 60);
             EkleKolon(_dgMetraj, "Miktar", "Miktar", 80);
             EkleKolon(_dgMetraj, "DN", "Dn", 60);
+            EkleKolon(_dgMetraj, "B.M.K", "Bmk", 80);
             EkleKolon(_dgMetraj, "Durum", "Durum", 80);
             EkleKolon(_dgMetraj, "Kaynak", "Kaynak", 90);
             _dgMetraj.ItemsSource = _vm.MetrajListesi;
             Grid.SetColumn(_dgMetraj, 0);
+            Grid.SetRowSpan(_dgMetraj, 2);
             orta.Children.Add(_dgMetraj);
 
             // Kolon seçimi (fikir 3): hangi kolonlar görünsün — Excel gibi tik.
@@ -105,7 +110,7 @@ namespace MetrajPanel
             kolonPanel.SetValue(Grid.RowProperty, 1);
             var lblK = new TextBlock { Text = "Kolonlar:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), Foreground = new SolidColorBrush(Color.FromRgb(0x27, 0x47, 0x66)) };
             kolonPanel.Children.Add(lblK);
-            foreach (var baslik in new[] { "Poz No", "Tanım", "Kategori", "Birim", "Miktar", "DN", "Durum", "Kaynak" })
+            foreach (var baslik in new[] { "Poz No", "Tanım", "Kategori", "Birim", "Miktar", "DN", "B.M.K", "Durum", "Kaynak" })
             {
                 var ch = new CheckBox { Content = baslik, IsChecked = true, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
                 ch.Click += KolonTik_Click;
@@ -178,6 +183,19 @@ namespace MetrajPanel
             btnKesim.Click += BtnKesim_Click;
             alt.Children.Add(btnKesim);
 
+            var btnDenetim = new Button
+            {
+                Content = "Denetim",
+                Padding = new Thickness(12, 6, 12, 6),
+                Margin = new Thickness(0, 0, 10, 0),
+                Background = new SolidColorBrush(Color.FromRgb(0xB0, 0x3A, 0x2E)),
+                Foreground = Brushes.White,
+                BorderThickness = new Thickness(0),
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            btnDenetim.Click += BtnDenetim_Click;
+            alt.Children.Add(btnDenetim);
+
             var toplam = _vm.MetrajListesi.Count;
             var kalem = new TextBlock
             {
@@ -225,6 +243,19 @@ namespace MetrajPanel
             catch (Exception ex)
             {
                 MessageBox.Show("Excel hatası: " + ex.Message, "Hata",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void BtnDenetim_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                _vm.DenetimCalistir();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Denetim hatası: " + ex.Message, "Hata",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }

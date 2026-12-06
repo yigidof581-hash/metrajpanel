@@ -19,20 +19,21 @@
             <Setter Property="Background" Value="{StaticResource CardBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="16"/>
-            <Setter Property="Padding" Value="14"/>
-            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="10"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
         </Style>
 
         <Style TargetType="Button" x:Key="PrimaryButtonStyle">
-            <Setter Property="Height" Value="34"/>
-            <Setter Property="Padding" Value="14,0"/>
-            <Setter Property="Margin" Value="0,0,6,6"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="9,0"/>
+            <Setter Property="Margin" Value="0,0,4,4"/>
             <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="11"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
 
@@ -43,10 +44,10 @@
         </Style>
 
         <Style TargetType="TextBlock" x:Key="SectionTitleStyle">
-            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="Foreground" Value="#00897B"/>
-            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
         </Style>
 
         <Style TargetType="TextBlock" x:Key="LabelStyle">
@@ -56,8 +57,8 @@
         </Style>
 
         <Style TargetType="TextBox">
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
             <Setter Property="Padding" Value="6,2"/>
             <Setter Property="BorderBrush" Value="#D8E2ED"/>
             <Setter Property="BorderThickness" Value="1"/>
@@ -65,8 +66,8 @@
         </Style>
 
         <Style TargetType="ComboBox">
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
             <Setter Property="Padding" Value="4,2"/>
             <Setter Property="Background" Value="White"/>
             <Setter Property="BorderBrush" Value="#D8E2ED"/>
@@ -74,7 +75,7 @@
         </Style>
 
         <Style TargetType="CheckBox">
-            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
             <Setter Property="Foreground" Value="#274766"/>
         </Style>
 
@@ -84,8 +85,8 @@
             <Setter Property="Background" Value="White"/>
             <Setter Property="BorderBrush" Value="#E0E0E0"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="RowHeight" Value="30"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="RowHeight" Value="24"/>
+            <Setter Property="FontSize" Value="11"/>
         </Style>
 
         <Style TargetType="DataGridColumnHeader">
@@ -112,18 +113,33 @@
             <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
             <Setter Property="HorizontalScrollBarVisibility" Value="Auto"/>
         </Style>
+
+        <!-- Komut sekmeleri: sade, Material yeşil -->
+        <Style TargetType="TabControl">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+
+        <Style TargetType="TabItem">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Foreground" Value="#00695C"/>
+        </Style>
     </UserControl.Resources>
 
-    <Grid Margin="12">
+    <Grid Margin="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="140"/>
+            <RowDefinition Height="*" MinHeight="150"/>
+            <RowDefinition Height="120"/>
         </Grid.RowDefinitions>
 
         <!-- Başlık -->
-        <Border Grid.Row="0" CornerRadius="16" Padding="14" Margin="0,0,0,10">
+        <Border Grid.Row="0" CornerRadius="10" Padding="10" Margin="0,0,0,6">
             <Border.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                     <GradientStop Color="#00897B" Offset="0"/>
@@ -136,115 +152,145 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel>
-                    <TextBlock Text="⚙ Metraj Panel" Foreground="White" FontSize="20" FontWeight="Bold"/>
-                    <TextBlock Text="AutoCAD Metraj Paneli" Foreground="#E0F7FA" FontSize="12" Margin="0,2,0,0"/>
+                    <TextBlock Text="⚙ Metraj Panel" Foreground="White" FontSize="16" FontWeight="Bold"/>
+                    <TextBlock Text="AutoCAD Metraj Paneli" Foreground="#E0F7FA" FontSize="10" Margin="0,1,0,0"/>
                 </StackPanel>
-                <Border Grid.Column="1" Background="#33000000" CornerRadius="12" Padding="10">
+                <Border Grid.Column="1" Background="#33000000" CornerRadius="8" Padding="8,4">
                     <StackPanel>
-                        <TextBlock Text="Durum" Foreground="White" FontWeight="Bold" FontSize="12"/>
-                        <TextBlock Text="{Binding DurumMetni}" Foreground="#E0F7FA" FontSize="11" Margin="0,4,0,0"/>
+                        <TextBlock Text="Durum" Foreground="White" FontWeight="Bold" FontSize="10"/>
+                        <TextBlock Text="{Binding DurumMetni}" Foreground="#E0F7FA" FontSize="10" Margin="0,2,0,0" TextWrapping="Wrap" MaxWidth="120"/>
                     </StackPanel>
                 </Border>
             </Grid>
         </Border>
 
-        <!-- Araç çubuğu -->
+        <!-- Araç çubuğu: sabit ana satır + sekmeler -->
         <Border Grid.Row="1" Style="{StaticResource CardStyle}">
             <StackPanel>
+            <!-- Her zaman görünen ana işlemler -->
             <WrapPanel>
                 <TextBlock Text="Profil:" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#274766" FontWeight="SemiBold"/>
-                <ComboBox x:Name="cmbTesisatProfili" Width="170" Margin="0,0,6,6"
+                <ComboBox x:Name="cmbTesisatProfili" Width="150" Margin="0,0,6,4"
                           ItemsSource="{Binding TesisatTipleri}" SelectedIndex="0"
                           SelectionChanged="cmbTesisatProfili_SelectionChanged"
                           ToolTip="Tesisat profili seç — katman/blok filtreleri profilden yüklenir"/>
                 <Button Content="Nesne/Alan Seç" Click="BtnDwgSec_Click" Style="{StaticResource PrimaryButtonStyle}"
                         ToolTip="Nesne seç veya W/C ile alan seç — Analiz Et sadece seçili alandaki nesneleri ve boruları ölçer"/>
                 <Button Content="Analiz Et" Click="BtnAnalizEt_Click" Style="{StaticResource PrimaryButtonStyle}"/>
+                <TextBlock Text="Standart:" VerticalAlignment="Center" Margin="10,0,4,0" Foreground="#274766" FontWeight="SemiBold"/>
+                <TextBlock x:Name="lblStandart" Text="—" VerticalAlignment="Center" Margin="0,0,8,4"
+                           Foreground="#376FB8" FontWeight="SemiBold"/>
+                <ComboBox x:Name="cmbTehlike" Width="95" Margin="0,0,4,4" Visibility="Collapsed"
+                          ToolTip="NFPA 13 tehlike sınıfı">
+                    <ComboBoxItem Content="Düşük" Tag="Dusuk" IsSelected="True"/>
+                    <ComboBoxItem Content="Orta" Tag="Orta"/>
+                    <ComboBoxItem Content="Yüksek" Tag="Yuksek"/>
+                </ComboBox>
+                <ComboBox x:Name="cmbSmacna" Width="95" Margin="0,0,4,4" Visibility="Collapsed"
+                          ToolTip="SMACNA basınç sınıfı">
+                    <ComboBoxItem Content="250 Pa" Tag="250"/>
+                    <ComboBoxItem Content="500 Pa" Tag="500" IsSelected="True"/>
+                    <ComboBoxItem Content="750 Pa" Tag="750"/>
+                    <ComboBoxItem Content="1000 Pa" Tag="1000"/>
+                    <ComboBoxItem Content="1500 Pa" Tag="1500"/>
+                    <ComboBoxItem Content="2000 Pa" Tag="2000"/>
+                    <ComboBoxItem Content="2500 Pa" Tag="2500"/>
+                </ComboBox>
+                <CheckBox x:Name="chkIzolasyon" Content="İzolasyon zorunlu" IsChecked="True"
+                          Margin="0,0,8,4" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <Button Content="Denetle" Click="BtnDenetle_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Seçili disiplinin standardına göre uyarı raporu üretir (metrajı değiştirmez)"/>
+                <Button Content="Kot / Çakışma" Click="BtnCakisma_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Her boru/tava için kot girip kotalı çakışma denetimi yapar"/>
                 <Button Content="Filtreleri Uygula" Click="BtnFiltreUygula_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Lejant Oku" Click="BtnLejantOku_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Excel'e Aktar" Click="BtnExcelAktar_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Proje Kaydet" Click="BtnProjeKaydet_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Proje Aç" Click="BtnProjeAc_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Proje Listele" Click="BtnProjeListele_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Medikalgaz Çöz" Click="BtnMedikalgazCoz_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Medikalgaz Çaplandır" Click="BtnMedikalgazCaplandir_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Sonuç Seçim Tablosu" Click="BtnSonucSecim_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Şema Raporu" Click="BtnSemaRaporu_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Rapor Excel" Click="BtnRaporExcel_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Temizle" Click="BtnTemizle_Click" Style="{StaticResource SecondaryButtonStyle}"/>
             </WrapPanel>
 
-            <!-- İkinci sıra: motora bağlı gelişmiş komutlar -->
-            <WrapPanel Margin="0,2,0,0">
-                <TextBlock Text="Gelişmiş:" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#274766" FontWeight="SemiBold"/>
-                <Button Content="PDF Aktar" Click="BtnPdfAktar_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Fiyat Yükle" Click="BtnFiyatYukle_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Hakediş Hesapla" Click="BtnHakedis_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Stok Takip Excel" Click="BtnStokExcel_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Rapor CSV" Click="BtnRaporCsv_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Mekanik Çaplandır" Click="BtnMekanikCaplandir_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Boru Numaralandır" Click="BtnBoruNumaralandir_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-                <Button Content="Mahal Kontrol Et" Click="BtnMahalKontrol_Click" Style="{StaticResource SecondaryButtonStyle}"/>
-            </WrapPanel>
+            <!-- Komutlar sekmelerde: panel yüksekliği sabit kalır -->
+            <TabControl x:Name="tabKomutlar">
 
-            <!-- Üçüncü sıra: gerçek AutoCAD komutları (Cad katmanı) -->
-            <WrapPanel Margin="0,2,0,0">
-                <TextBlock Text="Çizim:" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#274766" FontWeight="SemiBold"/>
-                <Button Content="POS Layer" Click="BtnPosLayer_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Profildeki katman desenlerinden gerçek katman üretir (MPPOSLAYER)"/>
-                <Button Content="Otomatik Layer" Click="BtnOtomatikLayer_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Disiplin önekiyle standart mekanik katman seti üretir (MPOTOLAYER)"/>
-                <Button Content="Kat Kopyala" Click="BtnKatKopyala_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Seçilen nesneleri taşıma vektörü kadar klonlar (MPKATKOPYALA)"/>
-                <Button Content="Kat Sil" Click="BtnKatSil_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Seçilen nesneleri onay aldıktan sonra siler (MPKATSIL)"/>
-                <Button Content="Kolon Kopyala" Click="BtnKolonKopyala_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Kolon katmanındaki nesneleri kopyalar (MPKOLONKOPYALA)"/>
-                <Button Content="Yazı Güncelle" Click="BtnYaziGuncelle_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="DBText/MText/blok özniteliğinde bul-değiştir (MPYAZIGUNCELLE)"/>
-                <Button Content="Görünüm Yönü" Click="BtnGorunumYonu_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Sınır kutusundan yönü bulur ve görünümü sığdırır (MPGORUNUM)"/>
-                <Button Content="Entity Sec" Click="BtnEntitySec_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Seçilen nesneleri tip/katman/uzunluk olarak özetler (MPENTITYSEC)"/>
-                <Button Content="SelectSimile" Click="BtnSelectSimile_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Örnek nesneyle aynı tip+katmandakileri seçer (MPSELECTSIMILE)"/>
-            </WrapPanel>
+                <TabItem Header="İşlemler">
+                    <WrapPanel Margin="0,4,0,0">
+                        <Button Content="Lejant Oku" Click="BtnLejantOku_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Excel'e Aktar" Click="BtnExcelAktar_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Proje Kaydet" Click="BtnProjeKaydet_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Proje Aç" Click="BtnProjeAc_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Proje Listele" Click="BtnProjeListele_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Sonuç Seçim Tablosu" Click="BtnSonucSecim_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Şema Raporu" Click="BtnSemaRaporu_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Rapor Excel" Click="BtnRaporExcel_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Temizle" Click="BtnTemizle_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                    </WrapPanel>
+                </TabItem>
 
-            <!-- Dördüncü sıra: etkileşimli çizim komutları -->
-            <WrapPanel Margin="0,2,0,0">
-                <TextBlock Text="Etkileşimli:" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#274766" FontWeight="SemiBold"/>
-                <Button Content="Kalem Seç (Kütüphane)" Click="BtnKalemSec_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Kütüphaneden (1.486 kalem) disiplin+kalem seç, fareyle yerleştir (MPLIBYERLESTIR)"/>
-                <Button Content="Borla" Click="BtnBorla_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Nokta nokta boru çizer, DN'yi katmana yazar (MPBORLA)"/>
-                <Button Content="Çoklu Borla" Click="BtnCokluBorla_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Tüm noktaları tek polyline olarak çizer (MPCOKLUBORLA)"/>
-                <Button Content="Vana Ekle" Click="BtnVanaEkle_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Vana bloğu ekler; blok yoksa daire işareti (MPVANA)"/>
-                <Button Content="Kelepçe Ekle" Click="BtnKelepceEkle_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Askı/kelepçe bloğu ekler; blok yoksa daire (MPKELEPCE)"/>
-                <Button Content="Fitting Ekle" Click="BtnJantEkle_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Fitting (dirsek/te/flans/manşon) bloğu ekler; blok yoksa daire+artı (MPJANT)"/>
-                <Button Content="Koridor Birleştir" Click="BtnKoridor_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Uç uca çizgileri toleransla birleştirip polyline yapar (MPKORIDOR)"/>
-                <Button Content="Koruma Alanı" Click="BtnKoruma_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Kapalı eğriden offset ile koruma alanı üretir (MPKORUMA)"/>
-            </WrapPanel>
+                <TabItem Header="Çizim">
+                    <WrapPanel Margin="0,4,0,0">
+                        <Button Content="POS Layer" Click="BtnPosLayer_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Profildeki katman desenlerinden gerçek katman üretir (MPPOSLAYER)"/>
+                        <Button Content="Otomatik Layer" Click="BtnOtomatikLayer_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Disiplin önekiyle standart mekanik katman seti üretir (MPOTOLAYER)"/>
+                        <Button Content="Kat Kopyala" Click="BtnKatKopyala_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Seçilen nesneleri taşıma vektörü kadar klonlar (MPKATKOPYALA)"/>
+                        <Button Content="Kat Sil" Click="BtnKatSil_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Seçilen nesneleri onay aldıktan sonra siler (MPKATSIL)"/>
+                        <Button Content="Kolon Kopyala" Click="BtnKolonKopyala_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Kolon katmanındaki nesneleri kopyalar (MPKOLONKOPYALA)"/>
+                        <Button Content="Yazı Güncelle" Click="BtnYaziGuncelle_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="DBText/MText/blok özniteliğinde bul-değiştir (MPYAZIGUNCELLE)"/>
+                        <Button Content="Görünüm Yönü" Click="BtnGorunumYonu_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Sınır kutusundan yönü bulur ve görünümü sığdırır (MPGORUNUM)"/>
+                        <Button Content="Entity Sec" Click="BtnEntitySec_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Seçilen nesneleri tip/katman/uzunluk olarak özetler (MPENTITYSEC)"/>
+                        <Button Content="SelectSimile" Click="BtnSelectSimile_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Örnek nesneyle aynı tip+katmandakileri seçer (MPSELECTSIMILE)"/>
+                    </WrapPanel>
+                </TabItem>
 
-            <!-- Beşinci sıra: AutoCAD'siz toplu tarama (Oda) -->
-            <WrapPanel Margin="0,2,0,0">
-                <TextBlock Text="Toplu:" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#274766" FontWeight="SemiBold"/>
-                <Button Content="Toplu Tarama (Oda)" Click="BtnTopluTarama_Click" Style="{StaticResource SecondaryButtonStyle}"
-                        ToolTip="Klasördeki DWG/DXF'leri AutoCAD'siz OdaOku.exe ile toplu tarar (METRAJTARA)"/>
-            </WrapPanel>
+                <TabItem Header="Etkileşimli">
+                    <WrapPanel Margin="0,4,0,0">
+                        <Button Content="Kalem Seç (Kütüphane)" Click="BtnKalemSec_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Kütüphaneden (1.486 kalem) disiplin+kalem seç, fareyle yerleştir (MPLIBYERLESTIR)"/>
+                        <Button Content="Boru Ekle" Click="BtnBorla_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Nokta nokta boru çizer, DN'yi katmana yazar (MPBORLA)"/>
+                        <Button Content="Polyline Boru" Click="BtnCokluBorla_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Tüm noktaları tek polyline olarak çizer (MPCOKLUBORLA)"/>
+                        <Button Content="Vana Ekle" Click="BtnVanaEkle_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Vana bloğu ekler; blok yoksa daire işareti (MPVANA)"/>
+                        <Button Content="Kelepçe Ekle" Click="BtnKelepceEkle_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Askı/kelepçe bloğu ekler; blok yoksa daire (MPKELEPCE)"/>
+                        <Button Content="Fitting Ekle" Click="BtnJantEkle_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Fitting (dirsek/te/flans/manşon) bloğu ekler; blok yoksa daire+artı (MPJANT)"/>
+                        <Button Content="Koridor Birleştir" Click="BtnKoridor_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Uç uca çizgileri toleransla birleştirip polyline yapar (MPKORIDOR)"/>
+                        <Button Content="Koruma Alanı" Click="BtnKoruma_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Kapalı eğriden offset ile koruma alanı üretir (MPKORUMA)"/>
+                    </WrapPanel>
+                </TabItem>
+
+                <TabItem Header="Gelişmiş">
+                    <WrapPanel Margin="0,4,0,0">
+                        <Button Content="Medikalgaz Çöz" Click="BtnMedikalgazCoz_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Medikalgaz Çaplandır" Click="BtnMedikalgazCaplandir_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Mekanik Çaplandır" Click="BtnMekanikCaplandir_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Boru Numaralandır" Click="BtnBoruNumaralandir_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Mahal Kontrol Et" Click="BtnMahalKontrol_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="PDF Aktar" Click="BtnPdfAktar_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Fiyat Yükle" Click="BtnFiyatYukle_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Hakediş Hesapla" Click="BtnHakedis_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Stok Takip Excel" Click="BtnStokExcel_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Rapor CSV" Click="BtnRaporCsv_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Toplu Tarama (Oda)" Click="BtnTopluTarama_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Klasördeki DWG/DXF'leri AutoCAD'siz OdaOku.exe ile toplu tarar (METRAJTARA)"/>
+                    </WrapPanel>
+                </TabItem>
+            </TabControl>
             </StackPanel>
         </Border>
 
         <!-- Ana içerik -->
-        <Grid Grid.Row="2" Margin="0,8,0,8">
+        <Grid Grid.Row="2" Margin="0,4,0,4">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="260"/>
-                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="190"/>
+                <ColumnDefinition Width="6"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
@@ -254,21 +300,29 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
                     <TextBlock Text="Filtreler" Style="{StaticResource SectionTitleStyle}"/>
 
+                    <TextBlock Grid.Row="1" Text="Katman filtresi:" Style="{StaticResource LabelStyle}" Margin="0,0,0,2"/>
+
                     <!-- Katmanlar: Excel filtre gibi — oka basınca altta açılır liste -->
-                    <StackPanel Grid.Row="1" Margin="0,4,0,2">
+                    <StackPanel Grid.Row="2" Margin="0,0,0,2">
                         <ToggleButton x:Name="btnKatmanDropdown" Content="Katmanlar  ▾" Click="BtnKatmanDropdown_Click"
-                                      HorizontalAlignment="Stretch" Cursor="Hand"
+                                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                      Padding="8,4" Cursor="Hand" Background="White" BorderBrush="#D8E2ED"
                                       ToolTip="AutoCAD'deki tüm katmanları listeler; tik kaldır = ele"/>
                         <Popup x:Name="popKatmanlar" Placement="Bottom" StaysOpen="False"
                                PlacementTarget="{Binding ElementName=btnKatmanDropdown}"
+                               IsOpen="{Binding IsChecked, ElementName=btnKatmanDropdown, Mode=TwoWay}"
                                Opened="PopKatmanlar_Opened">
                             <Border Background="White" BorderBrush="#CDD5E1" BorderThickness="1" CornerRadius="6"
-                                    Width="260" Padding="8">
+                                    Width="230" Padding="8">
                                 <StackPanel>
                                     <TextBox x:Name="txtKatmanAra" Text="Ara..." Margin="0,0,0,6"
                                              GotFocus="TxtKatmanAra_GotFocus" LostFocus="TxtKatmanAra_LostFocus"
@@ -292,9 +346,49 @@
                         </Popup>
                     </StackPanel>
 
-                    <TextBlock Grid.Row="2" Text="Blok: * (tümü)" Style="{StaticResource LabelStyle}" Margin="0,6,0,0"
-                               VerticalAlignment="Top"
-                               ToolTip="Blok filtresi sabit: tüm bloklar"/>
+                    <!-- Özet artık kendi satırında: düğmenin üstüne binmiyor -->
+                    <TextBlock Grid.Row="3" Text="{Binding KatmanOzeti}" Style="{StaticResource LabelStyle}"
+                               Margin="0,2,0,0" TextWrapping="Wrap"/>
+
+                    <TextBlock Grid.Row="4" Text="Blok filtresi:" Style="{StaticResource LabelStyle}" Margin="0,10,0,2"/>
+
+                    <!-- Bloklar: katman gibi açılır liste -->
+                    <StackPanel Grid.Row="5" Margin="0,0,0,2">
+                        <ToggleButton x:Name="btnBlokDropdown" Content="Bloklar  ▾" Click="BtnBlokDropdown_Click"
+                                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                      Padding="8,4" Cursor="Hand" Background="White" BorderBrush="#D8E2ED"
+                                      ToolTip="Çizimdeki blokları listeler; tik kaldır = o bloğu ölçme"/>
+                        <Popup x:Name="popBloklar" Placement="Bottom" StaysOpen="False"
+                               PlacementTarget="{Binding ElementName=btnBlokDropdown}"
+                               IsOpen="{Binding IsChecked, ElementName=btnBlokDropdown, Mode=TwoWay}"
+                               Opened="PopBloklar_Opened">
+                            <Border Background="White" BorderBrush="#CDD5E1" BorderThickness="1" CornerRadius="6"
+                                    Width="230" Padding="8">
+                                <StackPanel>
+                                    <TextBox x:Name="txtBlokAra" Text="Ara..." Margin="0,0,0,6"
+                                             GotFocus="TxtBlokAra_GotFocus" LostFocus="TxtBlokAra_LostFocus"
+                                             TextChanged="TxtBlokAra_TextChanged"/>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="240">
+                                        <ItemsControl x:Name="icBloklar">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox Content="{Binding Ad}" IsChecked="{Binding IsChecked, Mode=TwoWay}" Margin="0,1"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                                        <Button Content="Tümü" Click="BtnBlokTum_Click" Margin="0,0,4,0" Padding="6,2"/>
+                                        <Button Content="Hiçbiri" Click="BtnBlokHic_Click" Margin="0,0,4,0" Padding="6,2"/>
+                                        <Button Content="Uygula" Click="BtnBlokUygula_Click" Padding="6,2"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="6" Text="{Binding BlokOzeti}" Style="{StaticResource LabelStyle}"
+                               Margin="0,2,0,0" TextWrapping="Wrap"/>
                 </Grid>
             </Border>
 
@@ -316,8 +410,10 @@
                              TextChanged="txtAra_TextChanged"/>
 
                     <DataGrid x:Name="dgMetraj" Grid.Row="2"
+                              ItemsSource="{Binding MetrajListesi}"
                               AutoGenerateColumns="False"
                               CanUserAddRows="False"
+                              IsReadOnly="True"
                               SelectionMode="Extended"
                               SelectionUnit="FullRow"
                               MouseDoubleClick="dgMetraj_MouseDoubleClick">
@@ -341,8 +437,8 @@
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="8"/>
-                    <ColumnDefinition Width="260"/>
+                    <ColumnDefinition Width="6"/>
+                    <ColumnDefinition Width="190"/>
                 </Grid.ColumnDefinitions>
 
                 <Grid>
@@ -351,15 +447,21 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <TextBlock Text="İşlem Geçmişi" Style="{StaticResource SectionTitleStyle}"/>
-                    <TextBox x:Name="txtLog" Grid.Row="1"
-                             IsReadOnly="True"
-                             AcceptsReturn="True"
-                             TextWrapping="Wrap"
-                             VerticalScrollBarVisibility="Auto"
-                             HorizontalScrollBarVisibility="Auto"
+                    <ListBox x:Name="lbLog" Grid.Row="1"
+                             ItemsSource="{Binding LogListesi}"
+                             BorderBrush="#E0E0E0"
+                             BorderThickness="1"
+                             Background="White"
                              FontFamily="Consolas"
                              FontSize="11"
-                             Background="White"/>
+                             HorizontalContentAlignment="Stretch"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" FontFamily="Consolas" FontSize="11"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
                 </Grid>
 
                 <Grid Grid.Column="2">
@@ -369,8 +471,10 @@
                     </Grid.RowDefinitions>
                     <TextBlock Text="Özet" Style="{StaticResource SectionTitleStyle}"/>
                     <DataGrid x:Name="dgOzet" Grid.Row="1"
+                              ItemsSource="{Binding OzetListesi}"
                               AutoGenerateColumns="False"
-                              CanUserAddRows="False">
+                              CanUserAddRows="False"
+                              IsReadOnly="True">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Kategori" Binding="{Binding Kategori}" Width="*"/>
                             <DataGridTextColumn Header="Toplam" Binding="{Binding ToplamMiktar}" Width="100"/>

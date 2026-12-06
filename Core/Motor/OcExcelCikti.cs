@@ -36,6 +36,7 @@ namespace MetrajPanel.Core.Motor
         public string Birim { get; set; } = "";
         public double Miktar { get; set; }
         public int? Dn { get; set; }
+        public string Bmk { get; set; } = "";
         public double BirimFiyat { get; set; }
         public string Kaynak { get; set; } = "";    // "boru" | "blok"
         public string Durum { get; set; } = "";     // "tam" | "zayif" | "yok"
@@ -222,13 +223,13 @@ namespace MetrajPanel.Core.Motor
 
             var satirlar = new List<MetrajSatiri>();
 
-            // --- Lineer (boru): poz + DN bazında uzunluk toplamı ---
-            var toplamlar = new Dictionary<(string PozNo, int? Dn), (double Miktar, string Durum, int Puan)>();
+            // --- Lineer (boru): poz + DN + B.M.K bazında uzunluk toplamı ---
+            var toplamlar = new Dictionary<(string PozNo, int? Dn, string Bmk), (double Miktar, string Durum, int Puan)>();
 
             foreach (var boru in snapshot.Lineer)
             {
                 var eslesme = PozEslestir("", boru.Layer ?? "", boru.Dn, katalog);
-                var anahtar = (eslesme.PozNo ?? ESLESMEYEN, boru.Dn);
+                var anahtar = (eslesme.PozNo ?? ESLESMEYEN, boru.Dn, boru.Bmk ?? "");
 
                 if (!toplamlar.TryGetValue(anahtar, out var kayit))
                 {
@@ -245,7 +246,7 @@ namespace MetrajPanel.Core.Motor
 
             foreach (var kvp in toplamlar)
             {
-                var (poz, dn) = kvp.Key;
+                var (poz, dn, bmk) = kvp.Key;
                 var kayit = kvp.Value;
 
                 indeks.TryGetValue(poz, out var malzeme);
@@ -274,6 +275,7 @@ namespace MetrajPanel.Core.Motor
                     Birim = "m",
                     Miktar = Math.Round(kayit.Miktar, 2),
                     Dn = dn,
+                    Bmk = bmk,
                     BirimFiyat = malzeme?.BirimFiyat ?? 0.0,
                     Kaynak = "boru",
                     Durum = durum
@@ -446,7 +448,7 @@ namespace MetrajPanel.Core.Motor
         // ---------------------------------------------------------------------------
         private static void SayfaMetrajYaz(Excel.Worksheet ws, List<MetrajSatiri> satirlar)
         {
-            string[] basliklar = { "Poz No", "Tanım", "Kategori", "Birim", "Miktar", "DN", "Eşleşme", "Kaynak" };
+            string[] basliklar = { "Poz No", "Tanım", "Kategori", "Birim", "Miktar", "DN", "B.M.K", "Eşleşme", "Kaynak" };
             BaslikYaz(ws, basliklar);
 
             for (int r = 0; r < satirlar.Count; r++)
@@ -460,12 +462,13 @@ namespace MetrajPanel.Core.Motor
                 ws.Cells[row, 4] = s.Birim;
                 ws.Cells[row, 5] = s.Miktar.ToString("0.00", CI);
                 ws.Cells[row, 6] = s.Dn.HasValue ? s.Dn.Value.ToString(CI) : "";
-                ws.Cells[row, 7] = s.Durum;
-                ws.Cells[row, 8] = s.Kaynak;
+                ws.Cells[row, 7] = s.Bmk ?? "";
+                ws.Cells[row, 8] = s.Durum;
+                ws.Cells[row, 9] = s.Kaynak;
             }
 
             int sonVeri = Math.Max(1, satirlar.Count + 1);
-            BiçimlendirVeriAraligi(ws, "A1", "H" + sonVeri.ToString(CI), new[] { 5 }, "#,##0.00");
+            BiçimlendirVeriAraligi(ws, "A1", "I" + sonVeri.ToString(CI), new[] { 5 }, "#,##0.00");
             ws.Columns.AutoFit();
         }
 
@@ -704,9 +707,11 @@ namespace MetrajPanel.Core.Motor
                 ws.Cells[row, 2] = satirlarBilgi[i].Deger;
             }
 
+            int sonSatir = satirlarBilgi.Count + 2;
+
             if (snapshot.Atlananlar.Count > 0)
             {
-                int baslangic = satirlarBilgi.Count + 5;
+                int baslangic = sonSatir + 3;
                 ws.Cells[baslangic, 1] = "Ölçülemeyen nesneler";
                 ws.Cells[baslangic, 1].Font.Bold = true;
 
@@ -722,6 +727,44 @@ namespace MetrajPanel.Core.Motor
                     ws.Cells[row, 3] = a.Layer;
                     ws.Cells[row, 4] = a.Neden;
                 }
+
+                sonSatir = baslangic + 1 + snapshot.Atlananlar.Count;
+            }
+
+            // Disiplin standardı denetimi — sadece bilgilendirme, metrajı değiştirmez.
+            var denetim = snapshot.Denetim;
+            if (denetim != null && denetim.Maddeler.Count > 0)
+            {
+                int baslangic = sonSatir + 3;
+                ws.Cells[baslangic, 1] = "Standart Denetimi — " + denetim.Standart;
+                ws.Cells[baslangic, 1].Font.Bold = true;
+
+                int alt = baslangic + 1;
+                ws.Cells[alt, 1] = "Profil: " + denetim.Profil +
+                                   "   |   " + denetim.UyariSayisi + " uyarı, " +
+                                   denetim.BilgiSayisi + " bilgi";
+                ws.Cells[alt, 1].Font.Italic = true;
+
+                BaslikYaz(ws, new[] { "Önem", "Kural", "Mesaj", "Adet", "İlgili" }, baslangic + 2);
+
+                for (int r = 0; r < denetim.Maddeler.Count; r++)
+                {
+                    var m = denetim.Maddeler[r];
+                    int row = baslangic + 3 + r;
+                    ws.Cells[row, 1] = m.Onem;
+                    ws.Cells[row, 2] = m.Kural;
+                    ws.Cells[row, 3] = m.Mesaj;
+                    ws.Cells[row, 4] = m.Adet;
+                    ws.Cells[row, 5] = m.Ilgili;
+
+                    if (m.Onem == "Kritik" || m.Onem == "Uyarı")
+                        ws.Cells[row, 1].Font.Color = 7223854; // OLE: RGB(0xB0,0x3A,0x2E)
+                }
+
+                int notSatir = baslangic + 3 + denetim.Maddeler.Count + 1;
+                ws.Cells[notSatir, 1] =
+                    "Bilgilendirme amaçlıdır; proje şartnamesi ve yerel yönetmelik esastır.";
+                ws.Cells[notSatir, 1].Font.Italic = true;
             }
 
             ws.Columns.AutoFit();

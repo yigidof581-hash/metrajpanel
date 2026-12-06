@@ -15,6 +15,7 @@ namespace MetrajPanel.Core.Motor
         public Point2D Bitis { get; set; } = new Point2D();
         public double UzunlukM { get; set; }
         public int? Dn { get; set; }
+        public string Bmk { get; set; } = "";
     }
 
     /// <summary>Blok (nokta) ölçüm kaydı.</summary>
@@ -25,6 +26,14 @@ namespace MetrajPanel.Core.Motor
         public string BlokAdi { get; set; } = "";
         public Point2D Konum { get; set; } = new Point2D();
         public int? Dn { get; set; }
+    }
+
+    /// <summary>Çizimden toplanan serbest metin (DN / B.M.K / kanal ölçüsü adayı).</summary>
+    public sealed class MetinPoco
+    {
+        public Point2D Konum { get; set; } = new Point2D();
+        public string Metin { get; set; } = "";
+        public string Layer { get; set; } = "";
     }
 
     /// <summary>Ölçülemeyen nesne (sessiz kayıp yok).</summary>
@@ -45,6 +54,8 @@ namespace MetrajPanel.Core.Motor
         public string CizimBirimi { get; set; } = ""; // "mm" / "cm" / "m" / "in"
         public List<BoruPoco> Lineer { get; set; } = new List<BoruPoco>();
         public List<BlokPoco> Nokta { get; set; } = new List<BlokPoco>();
+        public List<MetinPoco> Metinler { get; set; } = new List<MetinPoco>();
+        public DenetimSonucu Denetim { get; set; }
         public List<object> Alan { get; set; } = new List<object>();
         public List<AtlananNesne> Atlananlar { get; set; } = new List<AtlananNesne>();
         public List<string> Uyarilar { get; set; } = new List<string>();

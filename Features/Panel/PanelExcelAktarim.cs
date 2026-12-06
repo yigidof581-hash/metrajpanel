@@ -60,7 +60,7 @@ namespace MetrajPanel.Features.Panel
         {
             string[] basliklar =
             {
-                "Poz No", "Tanım", "Kategori", "Birim", "Miktar", "Çap (DN)", "Durum", "Kaynak",
+                "Poz No", "Tanım", "Kategori", "Birim", "Miktar", "Çap (DN)", "B.M.K", "Durum", "Kaynak",
                 "Birim Fiyat", "Tutar", "Kat"
             };
 
@@ -77,16 +77,17 @@ namespace MetrajPanel.Features.Panel
                 ws.Cells[row, 4] = k.Birim;
                 ws.Cells[row, 5] = Math.Round(k.Miktar, 2).ToString("0.00", CultureInfo.InvariantCulture);
                 ws.Cells[row, 6] = k.Dn.HasValue ? k.Dn.Value.ToString(CultureInfo.InvariantCulture) : "";
-                ws.Cells[row, 7] = k.Durum;
-                ws.Cells[row, 8] = k.Kaynak;
-                // Birim Fiyat (I) — fiyat listesi yüklendiyse dolar, yoksa boş.
-                ws.Cells[row, 9] = k.BirimFiyat > 0
+                ws.Cells[row, 7] = k.Bmk ?? "";
+                ws.Cells[row, 8] = k.Durum;
+                ws.Cells[row, 9] = k.Kaynak;
+                // Birim Fiyat (J) — fiyat listesi yüklendiyse dolar, yoksa boş.
+                ws.Cells[row, 10] = k.BirimFiyat > 0
                     ? k.BirimFiyat.ToString("0.00", CultureInfo.InvariantCulture)
                     : "";
-                // Tutar (J) = Miktar * Birim Fiyat (formül).
+                // Tutar (K) = Miktar * Birim Fiyat (formül).
                 string r = row.ToString(CultureInfo.InvariantCulture);
-                ws.Cells[row, 10] = "=IF(ISNUMBER(I" + r + "),E" + r + "*I" + r + ",0)";
-                ws.Cells[row, 11] = k.Kat ?? "";
+                ws.Cells[row, 11] = "=IF(ISNUMBER(J" + r + "),E" + r + "*J" + r + ",0)";
+                ws.Cells[row, 12] = k.Kat ?? "";
                 row++;
             }
 
@@ -97,25 +98,25 @@ namespace MetrajPanel.Features.Panel
             ws.Cells[toplamSatir, 1] = "TOPLAM";
             ws.Cells[toplamSatir, 4] = "";
             ws.Cells[toplamSatir, 5] = "=SUM(E2:E" + sonVeri.ToString(CultureInfo.InvariantCulture) + ")";
-            ws.Cells[toplamSatir, 10] = "=SUM(J2:J" + sonVeri.ToString(CultureInfo.InvariantCulture) + ")";
-            var toplamHucre = ws.Range["A" + toplamSatir.ToString(CultureInfo.InvariantCulture), "K" + toplamSatir.ToString(CultureInfo.InvariantCulture)];
+            ws.Cells[toplamSatir, 11] = "=SUM(K2:K" + sonVeri.ToString(CultureInfo.InvariantCulture) + ")";
+            var toplamHucre = ws.Range["A" + toplamSatir.ToString(CultureInfo.InvariantCulture), "L" + toplamSatir.ToString(CultureInfo.InvariantCulture)];
             toplamHucre.Font.Bold = true;
             toplamHucre.Interior.Color = 0xFFF2CC;
 
             // Başlık biçimi
-            Excel.Range baslik = ws.Range["A1", "K1"];
+            Excel.Range baslik = ws.Range["A1", "L1"];
             baslik.Font.Bold = true;
             baslik.Interior.Color = 0xD9E2F3;
             baslik.Borders.LineStyle = 1;
 
             if (sonVeri >= 2)
             {
-                Excel.Range veri = ws.Range["A1", "K" + sonVeri.ToString(CultureInfo.InvariantCulture)];
+                Excel.Range veri = ws.Range["A1", "L" + sonVeri.ToString(CultureInfo.InvariantCulture)];
                 veri.Borders.LineStyle = 1;
                 ws.Range["E2", "E" + sonVeri.ToString(CultureInfo.InvariantCulture)].NumberFormat = "#,##0.00";
-                ws.Range["I2", "J" + sonVeri.ToString(CultureInfo.InvariantCulture)].NumberFormat = "#,##0.00";
+                ws.Range["J2", "K" + sonVeri.ToString(CultureInfo.InvariantCulture)].NumberFormat = "#,##0.00";
                 ws.Range["E" + toplamSatir.ToString(CultureInfo.InvariantCulture), "E" + toplamSatir.ToString(CultureInfo.InvariantCulture)].NumberFormat = "#,##0.00";
-                ws.Range["J" + toplamSatir.ToString(CultureInfo.InvariantCulture), "J" + toplamSatir.ToString(CultureInfo.InvariantCulture)].NumberFormat = "#,##0.00";
+                ws.Range["K" + toplamSatir.ToString(CultureInfo.InvariantCulture), "K" + toplamSatir.ToString(CultureInfo.InvariantCulture)].NumberFormat = "#,##0.00";
                 ws.Columns.AutoFit();
             }
         }

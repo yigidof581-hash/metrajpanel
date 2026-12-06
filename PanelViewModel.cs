@@ -45,11 +45,23 @@ namespace MetrajPanel
         public ObservableCollection<PanelKalem> MetrajListesi { get; } = new ObservableCollection<PanelKalem>();
         public ObservableCollection<PanelOzet> OzetListesi { get; } = new ObservableCollection<PanelOzet>();
         public ObservableCollection<string> LogListesi { get; } = new ObservableCollection<string>();
+
+        /// <summary>Disiplin standardı denetim bulguları (v1: sadece uyarı/bilgi).</summary>
+        public ObservableCollection<DenetimMaddesi> DenetimListesi { get; } = new ObservableCollection<DenetimMaddesi>();
+
+        /// <summary>Panelde seçilen standart parametreleri.</summary>
+        public DenetimParametreleri DenetimAyar { get; } = new DenetimParametreleri();
+
+        /// <summary>Son denetim sonucu (yoksa null).</summary>
+        public DenetimSonucu SonDenetim { get; private set; }
         public ObservableCollection<EkipmanKalem> EkipmanListesi { get; } = new ObservableCollection<EkipmanKalem>();
         public ObservableCollection<MahalBilgisi> MahalListesi { get; } = new ObservableCollection<MahalBilgisi>();
 
         /// <summary>AutoCAD'deki gerçek katmanlar (her biri işaretli; tik kaldırılınca elenir).</summary>
         public ObservableCollection<KatmanSecim> KatmanSecimler { get; } = new ObservableCollection<KatmanSecim>();
+
+        /// <summary>Çizimdeki bloklar (her biri işaretli; tik kaldırılınca o blok ölçülmez).</summary>
+        public ObservableCollection<KatmanSecim> BlokSecimler { get; } = new ObservableCollection<KatmanSecim>();
 
         /// <summary>
         /// Panelde seçilebilir tesisat profilleri (disiplin).
@@ -108,6 +120,24 @@ namespace MetrajPanel
             set { _blokAktif = value; OnPropertyChanged(nameof(BlokAktif)); }
         }
 
+        private string _katmanOzeti = "Katman listesi henüz yüklenmedi";
+
+        /// <summary>Filtre kartında gösterilen kısa durum: "48 katmandan 12 tanesi seçili".</summary>
+        public string KatmanOzeti
+        {
+            get => _katmanOzeti;
+            private set { _katmanOzeti = value; OnPropertyChanged(nameof(KatmanOzeti)); }
+        }
+
+        private string _blokOzeti = "Blok listesi henüz yüklenmedi";
+
+        /// <summary>Blok filtresi durumu: "Tüm bloklar (12)" / "12 bloktan 3 tanesi seçili".</summary>
+        public string BlokOzeti
+        {
+            get => _blokOzeti;
+            private set { _blokOzeti = value; OnPropertyChanged(nameof(BlokOzeti)); }
+        }
+
         public ICommand AnalizEtCommand { get; }
         public ICommand FiltreUygulaCommand { get; }
         public ICommand LejantOkuCommand { get; }
@@ -154,6 +184,7 @@ namespace MetrajPanel
 
         public PanelViewModel()
         {
+            Log("Panel hazır. Profil seç → Nesne/Alan Seç → Analiz Et.");
             AnalizEtCommand = new RelayCommand(_ => AnalizEt());
             FiltreUygulaCommand = new RelayCommand(_ => FiltreleriUygula());
             LejantOkuCommand = new RelayCommand(_ => LejantOku());
@@ -343,6 +374,25 @@ namespace MetrajPanel
 
                 MetrajListesiniDoldur(sonuc.Kalemler);
 
+                // Disiplin standardı denetimi: metrajı değiştirmez, uyarı listesi üretir.
+                try
+                {
+                    var snap = PanelMetrajMotorYeni.LastSnapshot;
+                    if (snap != null)
+                    {
+                        var denetim = StandartDenetim.Denetle(snap, _seciliProfil, DenetimAyar);
+                        snap.Denetim = denetim;
+                        SonDenetim = denetim;
+                        DenetimListesi.Clear();
+                        foreach (var dm in denetim.Maddeler) DenetimListesi.Add(dm);
+                        Log($"Denetim ({denetim.Standart}): {denetim.UyariSayisi} uyarı, {denetim.BilgiSayisi} bilgi.");
+                    }
+                }
+                catch (System.Exception dex)
+                {
+                    Log("Denetim atlandı: " + dex.Message);
+                }
+
                 if (katalog.Count > 0)
                 {
                     int tam = sonuc.Kalemler.Count(k => k.Durum == "tam");
@@ -384,8 +434,8 @@ namespace MetrajPanel
             catch (System.Exception ex)
             {
                 DurumMetni = "Hata!";
-                Log("Hata: " + ex.Message);
-                MessageBox.Show("Analiz sırasında hata oluştu:\n" + ex.Message, "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+                Log("Hata: " + ex.ToString());
+                MessageBox.Show("Analiz sırasında hata oluştu:\n\n" + ex.ToString(), "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -397,6 +447,73 @@ namespace MetrajPanel
                 return;
             }
             AnalizEt();
+        }
+
+        /// <summary>
+        /// Son analiz üzerinde disiplin standardı denetimini çalıştırır ve raporu açar.
+        /// Metraj miktarlarını değiştirmez.
+        /// </summary>
+        public void DenetimCalistir()
+        {
+            var snap = PanelMetrajMotorYeni.LastSnapshot;
+            if (snap == null)
+            {
+                MessageBox.Show("Önce analiz yapın.", "Uyarı", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            try
+            {
+                var denetim = StandartDenetim.Denetle(snap, _seciliProfil, DenetimAyar);
+                snap.Denetim = denetim;
+                SonDenetim = denetim;
+
+                DenetimListesi.Clear();
+                foreach (var m in denetim.Maddeler) DenetimListesi.Add(m);
+
+                Log($"Denetim ({denetim.Standart}): {denetim.UyariSayisi} uyarı, {denetim.BilgiSayisi} bilgi.");
+                new StandartDenetimPenceresi(denetim).Show();
+            }
+            catch (System.Exception ex)
+            {
+                Log("Denetim hatası: " + ex.Message);
+                MessageBox.Show("Denetim sırasında hata oluştu:\n" + ex.Message, "Hata",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>
+        /// Son analizdeki boru/tava kalemleri için Kot / Çakışma penceresini açar.
+        /// Kullanıcı her satıra kot yazar; çakışma denetimi girilen kotlarla yapılır.
+        /// </summary>
+        public void CakismaAc()
+        {
+            var snap = PanelMetrajMotorYeni.LastSnapshot;
+            if (snap == null || snap.Lineer.Count == 0)
+            {
+                MessageBox.Show("Önce analiz yapın (boru/tava ölçümü oluşmalı).", "Uyarı",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var kalemler = new ObservableCollection<KotKaydi>();
+            foreach (var b in snap.Lineer)
+            {
+                if (b.UzunlukM <= 1e-9) continue;
+                kalemler.Add(new KotKaydi
+                {
+                    Handle = b.Handle,
+                    Layer = b.Layer,
+                    Baslangic = b.Baslangic,
+                    Bitis = b.Bitis,
+                    Dn = b.Dn,
+                    Etiket = (b.Dn.HasValue ? "DN" + b.Dn.Value : "Boru") +
+                             (string.IsNullOrEmpty(b.Layer) ? "" : " @ " + b.Layer),
+                    Kot = ""
+                });
+            }
+
+            new KotCakismaPenceresi(kalemler).Show();
         }
 
         /// <summary>AutoCAD'deki gerçek katmanları okur, listeyi doldurur (hepsi işaretli).</summary>
@@ -415,8 +532,9 @@ namespace MetrajPanel
                 using (DocumentLock kilit = belge.LockDocument())
                 using (Transaction tr = belge.Database.TransactionManager.StartOpenCloseTransaction())
                 {
-                    BlockTable bt = tr.GetObject(belge.Database.BlockTableId, OpenMode.ForRead) as BlockTable;
-                    foreach (ObjectId id in bt)
+                    // DOĞRU KAYNAK: katmanlar LayerTable'tan okunur (BlockTable değil!).
+                    LayerTable lt = tr.GetObject(belge.Database.LayerTableId, OpenMode.ForRead) as LayerTable;
+                    foreach (ObjectId id in lt)
                     {
                         var ltr = tr.GetObject(id, OpenMode.ForRead) as LayerTableRecord;
                         if (ltr != null) adlar.Add(ltr.Name);
@@ -443,15 +561,118 @@ namespace MetrajPanel
         public void SeciliKatmanlariFiltreyeYaz()
         {
             var secili = KatmanSecimler.Where(k => k.IsChecked).Select(k => k.Ad).ToList();
-            // Tümü işaretli (veya hiç katman yok) = filtre kapalı; motor tüm katmanları ölçsün.
-            if (secili.Count == 0 || secili.Count >= KatmanSecimler.Count)
+
+            if (KatmanSecimler.Count == 0)
+            {
+                // Liste hiç yüklenmediyse filtre kapalı kalsın (her şey ölçülür).
+                KatmanFiltresi = "*";
+                KatmanAktif = false;
+                KatmanOzeti = "Katman listesi henüz yüklenmedi";
+                return;
+            }
+
+            if (secili.Count == 0)
+            {
+                // Hiçbiri seçili değil: hiçbir katman ölçülmesin (uydurma desen).
+                KatmanFiltresi = "__HICBIR_KATMAN__";
+                KatmanAktif = true;
+                KatmanOzeti = "Hiçbir katman seçili değil";
+                return;
+            }
+
+            if (secili.Count >= KatmanSecimler.Count)
             {
                 KatmanFiltresi = "*";
                 KatmanAktif = false;
+                KatmanOzeti = "Tüm katmanlar (" + KatmanSecimler.Count + ")";
                 return;
             }
+
             KatmanFiltresi = string.Join(",", secili);
             KatmanAktif = true;
+            KatmanOzeti = KatmanSecimler.Count + " katmandan " + secili.Count + " tanesi seçili";
+        }
+
+        /// <summary>Model space'teki blokları okur; hepsi işaretli başlar.</summary>
+        public void BloklariYukle()
+        {
+            var belge = PanelServices.AktifDocument;
+            if (belge == null)
+            {
+                Log("Blok listesi: aktif AutoCAD belgesi yok.");
+                return;
+            }
+
+            try
+            {
+                var adlar = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+                using (DocumentLock kilit = belge.LockDocument())
+                using (Transaction tr = belge.Database.TransactionManager.StartOpenCloseTransaction())
+                {
+                    BlockTable bt = tr.GetObject(belge.Database.BlockTableId, OpenMode.ForRead) as BlockTable;
+                    BlockTableRecord ms = tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForRead) as BlockTableRecord;
+                    foreach (ObjectId id in ms)
+                    {
+                        var br = tr.GetObject(id, OpenMode.ForRead, false) as BlockReference;
+                        if (br == null) continue;
+
+                        string ad = br.Name;
+                        if (string.IsNullOrWhiteSpace(ad))
+                        {
+                            ObjectId blkId = br.IsDynamicBlock ? br.DynamicBlockTableRecord : br.BlockTableRecord;
+                            var rec = tr.GetObject(blkId, OpenMode.ForRead, false) as BlockTableRecord;
+                            ad = rec != null ? rec.Name : "";
+                        }
+                        if (!string.IsNullOrWhiteSpace(ad)) adlar.Add(ad);
+                    }
+                }
+
+                BlokSecimler.Clear();
+                foreach (var a in adlar) BlokSecimler.Add(new KatmanSecim { Ad = a, IsChecked = true });
+
+                SeciliBloklariFiltreyeYaz();
+
+                Log("Blok listesi yüklendi: " + BlokSecimler.Count + " blok (hepsi işaretli).");
+                DurumMetni = BlokSecimler.Count + " blok listelendi.";
+            }
+            catch (System.Exception ex)
+            {
+                Log("Blok listesi hatası: " + ex.Message);
+            }
+        }
+
+        /// <summary>İşaretli blokları filtre metnine yazar (motor blok adına göre eler).</summary>
+        public void SeciliBloklariFiltreyeYaz()
+        {
+            var secili = BlokSecimler.Where(k => k.IsChecked).Select(k => k.Ad).ToList();
+
+            if (BlokSecimler.Count == 0)
+            {
+                BlokFiltresi = "*";
+                BlokAktif = false;
+                BlokOzeti = "Blok listesi henüz yüklenmedi";
+                return;
+            }
+
+            if (secili.Count == 0)
+            {
+                BlokFiltresi = "__HICBIR_BLOK__";
+                BlokAktif = true;
+                BlokOzeti = "Hiçbir blok seçili değil";
+                return;
+            }
+
+            if (secili.Count >= BlokSecimler.Count)
+            {
+                BlokFiltresi = "*";
+                BlokAktif = false;
+                BlokOzeti = "Tüm bloklar (" + BlokSecimler.Count + ")";
+                return;
+            }
+
+            BlokFiltresi = string.Join(",", secili);
+            BlokAktif = true;
+            BlokOzeti = BlokSecimler.Count + " bloktan " + secili.Count + " tanesi seçili";
         }
 
         /// <summary>Seçilen tesisat profilden filtreleri yükler (katman + blok desenleri).</summary>
@@ -2584,6 +2805,7 @@ namespace MetrajPanel
         public string Birim { get; set; } = string.Empty;
         public double Miktar { get; set; }
         public int? Dn { get; set; }
+        public string Bmk { get; set; } = string.Empty;
         public string Durum { get; set; } = string.Empty;
         public string Kaynak { get; set; } = string.Empty;
         public double BirimFiyat { get; set; }

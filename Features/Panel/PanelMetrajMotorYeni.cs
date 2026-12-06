@@ -186,7 +186,7 @@ namespace MetrajPanel.Features.Panel
             var pk = new PanelKalem
             {
                 PozNo = k.PozNo ?? "", Tanim = k.Ad, Kategori = k.Kategori, Birim = k.Birim,
-                Miktar = k.Miktar, Dn = k.Dn, Durum = "tam", Kaynak = k.OlcumTipi
+                Miktar = k.Miktar, Dn = k.Dn, Durum = "tam", Kaynak = k.OlcumTipi, Bmk = k.Bmk
             };
 
             if (katalog == null || katalog.Count == 0) return pk;
@@ -320,7 +320,9 @@ namespace MetrajPanel.Features.Panel
             var sw = System.Diagnostics.Stopwatch.StartNew();
             double birim = BirimCarpani(belge);
             var snapshot = new OlcumSnapshot { KaynakDosya = belge.Name, CizimBirimi = BirimAdi(belge) };
-            var metinler = new List<(Point2D Konum, string Metin)>();
+            var metinler = new List<MetinPoco>();
+            // Blok tanımı sabit nitelikleri blok adına göre bir kez okunur.
+            var sabitNitelikOnbellek = new Dictionary<string, List<(Point3d Konum, string Metin)>>();
 
             try
             {
@@ -332,6 +334,10 @@ namespace MetrajPanel.Features.Panel
 
                     var idSet = seciliIdler != null ? new HashSet<ObjectId>(seciliIdler) : null;
                     IEnumerable<ObjectId> islenecekIdler = idSet != null && idSet.Count > 0 ? idSet : ms.Cast<ObjectId>();
+
+                    // DN / B.M.K yazıları SADECE SEÇİM alanından toplanır:
+                    // kullanıcı DN/B.M.K yazılarını da seçer; tüm model taranmaz (hızlı).
+                    MetinleriTopla(islenecekIdler, tr, metinler, sabitNitelikOnbellek);
 
                     foreach (ObjectId id in islenecekIdler)
                     {
@@ -349,6 +355,11 @@ namespace MetrajPanel.Features.Panel
                             string ad = rec != null ? rec.Name : "";
                             if (blokAktif && !BlokFiltresiGecer(ad, blokFiltresi))
                                 continue;
+
+                            // (ATTRIB metinleri MetinleriTopla ile tüm modelden toplandı)
+
+                            // (sabit nitelikler de MetinleriTopla ile toplandı)
+
                             snapshot.Nokta.Add(new BlokPoco
                             {
                                 Handle = br.Handle.ToString(), Layer = ent.Layer, BlokAdi = ad,
@@ -357,16 +368,14 @@ namespace MetrajPanel.Features.Panel
                             continue;
                         }
 
-                        if (ent is DBText text)
+                        if (ent is DBText)
                         {
-                            metinler.Add((new Point2D(text.Position.X, text.Position.Y), text.TextString ?? ""));
                             sonuc.Atlanan++;
                             continue;
                         }
 
-                        if (ent is MText mtext)
+                        if (ent is MText)
                         {
-                            metinler.Add((new Point2D(mtext.Location.X, mtext.Location.Y), mtext.Contents ?? ""));
                             sonuc.Atlanan++;
                             continue;
                         }
@@ -407,46 +416,106 @@ namespace MetrajPanel.Features.Panel
                     tr.Commit();
                 }
 
-                var dnSonuc = OcDnCikar.DnAta(snapshot.Lineer, metinler, 2.0);
-                snapshot.Lineer = dnSonuc.Borular;
-                snapshot.Lineer = CiftBoruTemizle(snapshot.Lineer);
-                if (dnSonuc.AtananSayisi > 0)
-                    sonuc.Uyarilar.Add($"{dnSonuc.AtananSayisi} boruya metinden DN atandı.");
-
-                var kalemler = new List<MetrajKalemi>();
-
-                foreach (var g in snapshot.Lineer.GroupBy(b => (IsKanalLayer(b.Layer), b.Dn ?? 0, b.Layer)))
+                // DN / B.M.K yazıları SEÇİMLE geldiği için (kullanıcı yazıyı borunun
+                // yanına seçer) atama sınırsız yarıçapla EN YAKIN boruya yapılır;
+                // birim/tolerans bug'ı (cm->1) artık sonucu bozmaz.
+                double etiketTolerans = double.MaxValue;
+                int dnAtanan = 0;
+                try
                 {
-                    bool kanal = g.Key.Item1;
-                    int dn = g.Key.Item2;
-                    double toplam = g.Sum(b => b.UzunlukM);
-                    kalemler.Add(new MetrajKalemi(
-                        kanal ? DisiplinOnek + ".KANAL" : DisiplinOnek + ".BORU",
-                        dn > 0 ? (kanal ? "Kanal DN" : "Boru DN") + dn : (kanal ? "Kanal (DN tanimsiz)" : "Boru (DN tanimsiz)"),
-                        kanal ? "Kanal" : "Boru",
-                        Math.Round(toplam, 2), "m", dn > 0 ? (int?)dn : null,
-                        g.Key.Item3, "", null, "lineer"));
+                    var dnSonuc = OcDnCikar.DnAta(snapshot.Lineer, metinler, etiketTolerans);
+                    snapshot.Lineer = dnSonuc.Borular;
+                    dnAtanan = dnSonuc.AtananSayisi;
+                    if (dnSonuc.AtananSayisi > 0)
+                        sonuc.Uyarilar.Add($"{dnSonuc.AtananSayisi} bölüme metinden DN atandı.");
+                    else
+                        sonuc.Uyarilar.Add("DN atandı: 0 (yazı var ama boruya düşmedi).");
+                }
+                catch (Exception ex)
+                {
+                    sonuc.Uyarilar.Add("DN atama atlandı: " + HataOzeti(ex));
                 }
 
-                foreach (var g in snapshot.Nokta.Where(b => IsVanaBlok(b.BlokAdi)).GroupBy(b => b.BlokAdi))
+                try
                 {
-                    kalemler.Add(new MetrajKalemi(
-                        DisiplinOnek + ".VANA", string.IsNullOrEmpty(g.Key) ? "Vana" : g.Key, "Vana",
-                        g.Count(), "adet", null, g.First().Layer, "", null, "nokta"));
+                    var bmkSonuc = OcDnCikar.BmkAta(snapshot.Lineer, metinler, etiketTolerans);
+                    snapshot.Lineer = bmkSonuc.Borular;
+                    if (bmkSonuc.AtananSayisi > 0)
+                        sonuc.Uyarilar.Add($"{bmkSonuc.AtananSayisi} bölüme B.M.K atandı.");
+                }
+                catch (Exception ex)
+                {
+                    sonuc.Uyarilar.Add("B.M.K atama atlandı: " + HataOzeti(ex));
                 }
 
-                foreach (var g in snapshot.Nokta.Where(b => !IsVanaBlok(b.BlokAdi)).GroupBy(b => b.BlokAdi))
+                // Teşhis: kaç yazı toplandı, kaçı DN / B.M.K adayı, kaç boru, kaçına atandı.
+                try
                 {
-                    kalemler.Add(new MetrajKalemi(
-                        DisiplinOnek + ".BLOK", string.IsNullOrEmpty(g.Key) ? "Blok" : g.Key, "Ekipman",
-                        g.Count(), "adet", null, g.First().Layer, "", null, "nokta"));
+                    int dnAday = 0, bmkAday = 0;
+                    foreach (var m in metinler)
+                    {
+                        if (OcDnCikar.MetindenDn(m.Metin).HasValue) dnAday++;
+                        if (!string.IsNullOrEmpty(OcDnCikar.MetindenBmk(m.Metin))) bmkAday++;
+                    }
+                    int boruSayisi = snapshot.Lineer.Count(b => b.UzunlukM > 1e-9);
+                    sonuc.Uyarilar.Add($"Metin: {metinler.Count} | DN adayı: {dnAday} | B.M.K adayı: {bmkAday} | boru: {boruSayisi} | DN atanan: {dnAtanan} | birim: {birim} | atama: en yakın boru");
+                }
+                catch { }
+
+                try
+                {
+                    snapshot.Lineer = CiftBoruTemizle(snapshot.Lineer);
+                }
+                catch (Exception ex)
+                {
+                    sonuc.Uyarilar.Add("Çift boru temizliği atlandı: " + HataOzeti(ex));
                 }
 
-                sonuc.Kalemler = kalemler.Select(k => PozEslesmeliKalem(k, katalog)).ToList();
+                try
+                {
+                    var kalemler = new List<MetrajKalemi>();
 
-                foreach (var g in sonuc.Kalemler.GroupBy(k => k.Kategori))
-                    sonuc.Ozet.Add(new PanelOzet { Kategori = g.Key, ToplamMiktar = g.Sum(k => k.Miktar) });
+                    foreach (var g in snapshot.Lineer.GroupBy(b => (IsKanalLayer(b.Layer), b.Dn ?? 0, b.Bmk ?? "", b.Layer)))
+                    {
+                        bool kanal = g.Key.Item1;
+                        int dn = g.Key.Item2;
+                        string bmk = g.Key.Item3;
+                        double toplam = g.Sum(b => b.UzunlukM);
+                        var kalem = new MetrajKalemi(
+                            kanal ? DisiplinOnek + ".KANAL" : DisiplinOnek + ".BORU",
+                            dn > 0 ? (kanal ? "Kanal DN" : "Boru DN") + dn : (kanal ? "Kanal (DN tanimsiz)" : "Boru (DN tanimsiz)"),
+                            kanal ? "Kanal" : "Boru",
+                            Math.Round(toplam, 2), "m", dn > 0 ? (int?)dn : null,
+                            g.Key.Item4, "", null, "lineer");
+                        kalem.Bmk = bmk;
+                        kalemler.Add(kalem);
+                    }
 
+                    foreach (var g in snapshot.Nokta.Where(b => IsVanaBlok(b.BlokAdi)).GroupBy(b => b.BlokAdi))
+                    {
+                        kalemler.Add(new MetrajKalemi(
+                            DisiplinOnek + ".VANA", string.IsNullOrEmpty(g.Key) ? "Vana" : g.Key, "Vana",
+                            g.Count(), "adet", null, g.First().Layer, "", null, "nokta"));
+                    }
+
+                    foreach (var g in snapshot.Nokta.Where(b => !IsVanaBlok(b.BlokAdi)).GroupBy(b => b.BlokAdi))
+                    {
+                        kalemler.Add(new MetrajKalemi(
+                            DisiplinOnek + ".BLOK", string.IsNullOrEmpty(g.Key) ? "Blok" : g.Key, "Ekipman",
+                            g.Count(), "adet", null, g.First().Layer, "", null, "nokta"));
+                    }
+
+                    sonuc.Kalemler = kalemler.Select(k => PozEslesmeliKalem(k, katalog)).ToList();
+
+                    foreach (var g in sonuc.Kalemler.GroupBy(k => k.Kategori))
+                        sonuc.Ozet.Add(new PanelOzet { Kategori = g.Key, ToplamMiktar = g.Sum(k => k.Miktar) });
+                }
+                catch (Exception ex)
+                {
+                    sonuc.Uyarilar.Add("Kalem üretimi hatası: " + HataOzeti(ex));
+                }
+
+                snapshot.Metinler = metinler;
                 snapshot.Atlananlar = new List<AtlananNesne>();
                 snapshot.CikarmaSuresiMs = (int)sw.ElapsedMilliseconds;
                 LastSnapshot = snapshot;
@@ -462,7 +531,9 @@ namespace MetrajPanel.Features.Panel
             }
             catch (Exception ex)
             {
-                sonuc.Hata = ex.Message;
+                // Kesilen analiz sessiz kalmasın: kısa özet + tam yığın uyarı olarak saklanır.
+                sonuc.Hata = HataOzeti(ex);
+                sonuc.Uyarilar.Add("Analiz kesildi: " + ex);
                 return sonuc;
             }
         }
@@ -634,7 +705,7 @@ namespace MetrajPanel.Features.Panel
                 sonuc.Kalemler = kalemler.Select(k => new PanelKalem
                 {
                     PozNo = k.PozNo ?? "", Tanim = k.Ad, Kategori = k.Kategori, Birim = k.Birim,
-                    Miktar = k.Miktar, Dn = k.Dn, Durum = "tam", Kaynak = k.OlcumTipi
+                    Miktar = k.Miktar, Dn = k.Dn, Durum = "tam", Kaynak = k.OlcumTipi, Bmk = k.Bmk
                 }).ToList();
 
                 foreach (var g in sonuc.Kalemler.GroupBy(k => k.Kategori))
@@ -744,6 +815,24 @@ namespace MetrajPanel.Features.Panel
             return 2.0 / birim;
         }
 
+        /// <summary>
+        /// Kısa hata özeti: tip + mesaj + dosya:satır (Debug derlemesinde).
+        /// Kullanıcıya gösterilecek metin; tam yığın İşlem Geçmişi'ne yazılır.
+        /// </summary>
+        private static string HataOzeti(Exception ex)
+        {
+            if (ex == null) return "";
+            string yer = "";
+            try
+            {
+                var cerceve = new System.Diagnostics.StackTrace(ex, true).GetFrame(0);
+                if (cerceve != null && !string.IsNullOrEmpty(cerceve.GetFileName()))
+                    yer = " (" + System.IO.Path.GetFileName(cerceve.GetFileName()) + ":" + cerceve.GetFileLineNumber() + ")";
+            }
+            catch { }
+            return ex.GetType().Name + ": " + ex.Message + yer;
+        }
+
         private static List<BoruPoco> CiftBoruTemizle(List<BoruPoco> borular)
         {
             if (borular == null || borular.Count == 0)
@@ -790,6 +879,193 @@ namespace MetrajPanel.Features.Panel
             if (string.IsNullOrEmpty(desen)) return false;
             string ifade = Regex.Escape(desen).Replace("\\*", ".*").Replace("\\?", ".");
             return Regex.IsMatch(deger ?? "", ifade, RegexOptions.IgnoreCase);
+        }
+
+        /// <summary>
+        /// Blok tanımı içindeki DBText/MText ve iç içe blokları (memoizasyonlu, derinlik sınırlı) toplar.
+        /// Konumlar blok koordinatındadır; çağıran BlockTransform ile çevirir.
+        /// </summary>
+        private static void BlockIciMetinleriTopla(
+            BlockTableRecord rec,
+            Transaction tr,
+            List<(Point3d Konum, string Metin)> cikti,
+            HashSet<string> gezilen,
+            int derinlik)
+        {
+            if (rec == null || derinlik > 4) return;
+
+            foreach (ObjectId subId in rec)
+            {
+                Entity e = tr.GetObject(subId, OpenMode.ForRead, false) as Entity;
+                if (e == null) continue;
+
+                if (e is DBText t)
+                {
+                    Point3d tp = t.Position;
+                    try
+                    {
+                        if (t.Justify != AttachmentPoint.BaseLeft)
+                            tp = t.AlignmentPoint;
+                    }
+                    catch { }
+                    if (!string.IsNullOrWhiteSpace(t.TextString))
+                        cikti.Add((tp, t.TextString));
+                }
+                else if (e is MText mt)
+                {
+                    if (!string.IsNullOrWhiteSpace(mt.Contents))
+                        cikti.Add((new Point3d(mt.Location.X, mt.Location.Y, 0), mt.Contents));
+                }
+                else if (e is BlockReference icbr)
+                {
+                    ObjectId bid = icbr.IsDynamicBlock ? icbr.DynamicBlockTableRecord : icbr.BlockTableRecord;
+                    if (!gezilen.Add(bid.ToString())) continue;
+                    var brec = tr.GetObject(bid, OpenMode.ForRead, false) as BlockTableRecord;
+                    if (brec == null) continue;
+
+                    var alt = new List<(Point3d, string)>();
+                    BlockIciMetinleriTopla(brec, tr, alt, gezilen, derinlik + 1);
+                    foreach (var a in alt)
+                        cikti.Add((a.Item1.TransformBy(icbr.BlockTransform), a.Item2));
+                }
+            }
+        }
+
+        /// <summary>
+        /// Seçimden ve katman filtresinden BAĞIMSIZ olarak tüm model uzayındaki yazıları toplar.
+        /// DN / B.M.K etiketleri çoğu zaman borularla birlikte seçilmez; bu yüzden ayrı tur.
+        /// </summary>
+        private static void MetinleriTopla(
+            IEnumerable<ObjectId> islenecekIdler,
+            Transaction tr,
+            List<MetinPoco> metinler,
+            Dictionary<string, List<(Point3d Konum, string Metin)>> sabitNitelikOnbellek)
+        {
+            var gezilen = new HashSet<string>();
+            foreach (ObjectId id in islenecekIdler)
+            {
+                Entity ent = tr.GetObject(id, OpenMode.ForRead, false) as Entity;
+                if (ent == null) continue;
+
+                if (ent is BlockReference br)
+                {
+                    try
+                    {
+                        foreach (ObjectId attId in br.AttributeCollection)
+                        {
+                            var att = tr.GetObject(attId, OpenMode.ForRead, false) as AttributeReference;
+                            if (att == null || string.IsNullOrWhiteSpace(att.TextString)) continue;
+                            Point3d ap = att.Position;
+                            try
+                            {
+                                if (att.Justify != AttachmentPoint.BaseLeft)
+                                    ap = att.AlignmentPoint;
+                            }
+                            catch { }
+                            metinler.Add(new MetinPoco
+                            {
+                                Konum = new Point2D(ap.X, ap.Y),
+                                Metin = att.TextString,
+                                Layer = att.Layer ?? ent.Layer ?? ""
+                            });
+                        }
+                    }
+                    catch { }
+
+                    try
+                    {
+                        ObjectId blkId = br.IsDynamicBlock ? br.DynamicBlockTableRecord : br.BlockTableRecord;
+                        var rec = tr.GetObject(blkId, OpenMode.ForRead, false) as BlockTableRecord;
+                        string ad = rec != null ? rec.Name : "";
+                        List<(Point3d Konum, string Metin)> sabitler;
+                        if (!sabitNitelikOnbellek.TryGetValue(ad, out sabitler))
+                        {
+                            sabitler = new List<(Point3d, string)>();
+                            if (rec != null)
+                            {
+                                foreach (ObjectId subId in rec)
+                                {
+                                    var tanim = tr.GetObject(subId, OpenMode.ForRead, false) as AttributeDefinition;
+                                    if (tanim == null || !tanim.Constant) continue;
+                                    if (string.IsNullOrWhiteSpace(tanim.TextString)) continue;
+                                    sabitler.Add((tanim.Position, tanim.TextString));
+                                }
+                            }
+                            sabitNitelikOnbellek[ad] = sabitler;
+                        }
+
+                        foreach (var s2 in sabitler)
+                        {
+                            Point3d p2 = s2.Konum.TransformBy(br.BlockTransform);
+                            metinler.Add(new MetinPoco
+                            {
+                                Konum = new Point2D(p2.X, p2.Y),
+                                Metin = s2.Metin,
+                                Layer = ent.Layer ?? ""
+                            });
+                        }
+                    }
+                    catch { }
+
+                    // Blok İÇİNDEKİ serbest yazılar (DBText/MText) — DN etiketleri
+                    // çoğunlukla blok tanımının içindedir. Blok adı bazında bir kez gezilir.
+                    try
+                    {
+                        ObjectId blkId2 = br.IsDynamicBlock ? br.DynamicBlockTableRecord : br.BlockTableRecord;
+                        string ad2 = blkId2.ToString();
+                        if (gezilen.Add(ad2))
+                        {
+                            var rec2 = tr.GetObject(blkId2, OpenMode.ForRead, false) as BlockTableRecord;
+                            if (rec2 != null)
+                            {
+                                var ic = new List<(Point3d Konum, string Metin)>();
+                                BlockIciMetinleriTopla(rec2, tr, ic, new HashSet<string>(), 0);
+                                foreach (var t in ic)
+                                {
+                                    Point3d p2 = t.Konum.TransformBy(br.BlockTransform);
+                                    metinler.Add(new MetinPoco
+                                    {
+                                        Konum = new Point2D(p2.X, p2.Y),
+                                        Metin = t.Metin,
+                                        Layer = ent.Layer ?? ""
+                                    });
+                                }
+                            }
+                        }
+                    }
+                    catch { }
+                    continue;
+                }
+
+                if (ent is DBText text)
+                {
+                    // Hizalama sola dayalı değilse görünen konum AlignmentPoint'tedir.
+                    Point3d tp = text.Position;
+                    try
+                    {
+                        if (text.Justify != AttachmentPoint.BaseLeft)
+                            tp = text.AlignmentPoint;
+                    }
+                    catch { }
+                    metinler.Add(new MetinPoco
+                    {
+                        Konum = new Point2D(tp.X, tp.Y),
+                        Metin = text.TextString ?? "",
+                        Layer = ent.Layer ?? ""
+                    });
+                    continue;
+                }
+
+                if (ent is MText mtext)
+                {
+                    metinler.Add(new MetinPoco
+                    {
+                        Konum = new Point2D(mtext.Location.X, mtext.Location.Y),
+                        Metin = mtext.Contents ?? "",
+                        Layer = ent.Layer ?? ""
+                    });
+                }
+            }
         }
 
         private static int DnOku(string metin)

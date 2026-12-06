@@ -52,6 +52,7 @@ namespace MetrajPanel.Core.Motor
         public string Handle { get; }
         public string PozNo { get; }
         public string OlcumTipi { get; }
+        public string Bmk { get; set; } = "";
 
         public MetrajKalemi(
             string kod,
