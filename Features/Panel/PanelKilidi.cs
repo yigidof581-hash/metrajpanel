@@ -1,7 +1,10 @@
-// Panel açılış kilidi.
-// - İlk açılışta şifre belirlenir, sonraki açılışlarda sorulur.
+// Panel açılış kilidi (v2 — süreli şifre + admin anahtarı).
+// - İki ayrı sır: (1) kullanıcı şifresi (bitiş tarihli, arkadaşa verilir),
+//   (2) admin anahtarı (süresiz, sadece yönetici bilir).
+// - Kullanıcı şifresinin bir bitiş tarihi vardır; süre dolunca panel açılmaz,
+//   "yöneticiye başvurun" der. Kullanıcı kendi şifresini belirleyemez.
+// - Yeni şifre + yeni tarih yalnızca admin anahtarı ile (PANELKILIT) belirlenir.
 // - Şifre düz metin saklanmaz: PBKDF2-SHA256 (rastgele tuz + 200.000 tur).
-// - Kilit dosyası DLL'in yanında durur; klasör başka makineye kopyalanınca şifre de taşınır.
 // - 3 yanlış denemede 5 dk, sonra 15 dk, sonra 30 dk bekleme (AutoCAD kapansa da sürer).
 using System;
 using System.Globalization;
@@ -15,12 +18,13 @@ using System.Windows.Media;
 namespace MetrajPanel
 {
     /// <summary>
-    /// PANEL komutu açılmadan önce çalışan taşınabilir şifre kilidi.
+    /// PANEL komutu açılmadan önce çalışan taşınabilir, süreli şifre kilidi.
     /// </summary>
     public static class PanelKilidi
     {
         private const int Turlar = 200000;
         private const int EnAzUzunluk = 4;
+        private const string Surum = "v2";
         private const string KilitAdi = "MetrajPanel.lock";
         private static readonly int[] BeklemeDakika = { 5, 15, 30 };
 
@@ -81,13 +85,31 @@ namespace MetrajPanel
                     {
                         MessageBox.Show(
                             "Panel kilit dosyası bulunamadı.\n\n" +
-                            "Kilit dosyasını silmek şifreyi kaldırmaz. Klasörü yeniden kurun " +
+                            "Kilit dosyasını silmek şifreyi kaldırmaz. Yönetici ile iletişime geçin " +
                             "(MetrajPanel.lock dosyası DLL ile aynı klasörde olmalı).",
                             "Metraj Panel", MessageBoxButton.OK, MessageBoxImage.Warning);
                         return false;
                     }
 
                     return IlkKurulum();
+                }
+
+                var k = KilitOku(kilit);
+
+                // Eski sürüm (v1) kilit: yeni sürüme geçiş için yeniden kurulum.
+                if (k.Surum != Surum)
+                    return IlkKurulum();
+
+                // Süre kontrolü: dolduysa giriş YOK, kullanıcı kendi şifresini belirleyemez.
+                long kalanGun = (k.BitisTarihi - DateTime.UtcNow.Ticks) / TimeSpan.TicksPerDay;
+                if (k.BitisTarihi <= DateTime.UtcNow.Ticks)
+                {
+                    MessageBox.Show(
+                        "Şifrenin kullanım süresi doldu.\n\n" +
+                        "Yeni şifre için yönetici ile iletişime geçin.\n" +
+                        "(Kullanıcı kendi şifresini belirleyemez.)",
+                        "Metraj Panel", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return false;
                 }
 
                 int kalan = KalanBeklemeSaniye();
@@ -98,7 +120,21 @@ namespace MetrajPanel
                     return false;
                 }
 
-                return Giris(kilit);
+                bool girdi = Giris(k, "Panel girişi",
+                    "Metraj Panel'e girmek için şifreni gir.\n" +
+                    "Kalan kullanım süresi: " + kalanGun + " gün.");
+
+                if (girdi)
+                {
+                    try
+                    {
+                        if (!File.Exists(BayrakYolu))
+                            File.WriteAllText(BayrakYolu, DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+                    }
+                    catch { }
+                }
+
+                return girdi;
             }
             catch (Exception ex)
             {
@@ -108,7 +144,7 @@ namespace MetrajPanel
             }
         }
 
-        /// <summary>PANELKILIT komutu: mevcut şifre doğrulanınca yeni şifre yazılır.</summary>
+        /// <summary>PANELKILIT komutu: admin anahtarı doğrulanınca yeni şifre + tarih yazılır.</summary>
         public static void SifreDegistir()
         {
             try
@@ -116,7 +152,15 @@ namespace MetrajPanel
                 var kilit = MevcutKilit();
                 if (kilit == null)
                 {
-                    MessageBox.Show("Henüz şifre belirlenmemiş. PANEL komutunu bir kez açıp şifre oluşturun.",
+                    MessageBox.Show("Henüz şifre belirlenmemiş. PANEL komutunu bir kez açıp kurulumu tamamlayın.",
+                        "Metraj Panel", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                var k = KilitOku(kilit);
+                if (k.Surum != Surum)
+                {
+                    MessageBox.Show("Eski formatta kilit. PANEL komutunu açıp yeniden kurulum yapın.",
                         "Metraj Panel", MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
@@ -129,11 +173,24 @@ namespace MetrajPanel
                     return;
                 }
 
-                if (!Giris(kilit)) return;
+                // Admin anahtarı (süre dolmuş olsa da admin yenileyebilir).
+                string anahtar;
+                if (!SifreSor("Admin anahtarı",
+                        "Yeni şifre ve tarih belirlemek için admin anahtarını gir.",
+                        false, "Doğrula", out anahtar))
+                    return;
 
-                if (!YeniSifreYaz()) return;
+                if (!Esit(Ozetle(anahtar, k.Tuz, k.Tur), k.AdminHash))
+                {
+                    DenemeArttir();
+                    MessageBox.Show("Admin anahtarı yanlış.", "Metraj Panel",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
 
-                MessageBox.Show("Şifre değiştirildi.", "Metraj Panel",
+                if (!YeniSifreYaz(anahtar, k)) return;
+
+                MessageBox.Show("Şifre ve kullanım süresi güncellendi.", "Metraj Panel",
                     MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
@@ -147,50 +204,48 @@ namespace MetrajPanel
 
         private static bool IlkKurulum()
         {
-            string yeni;
-            if (!SifreSor("Yeni şifre belirle",
+            string sifre;
+            if (!SifreSor("Yeni kullanıcı şifresi belirle",
                     "Panele girmek için bir şifre oluştur (en az 4 karakter).\n" +
-                    "Şifre bu klasörle taşınır: başka bilgisayarda da aynı şifre sorulur.",
-                    true, "Kaydet", out yeni))
+                    "Bu şifre süreli olacak; bitince yönetici yeniler.",
+                    true, "Kaydet", out sifre))
                 return false;
 
-            YazKilit(yeni);
+            string anahtar;
+            if (!SifreSor("Admin anahtarı belirle",
+                    "Yeni şifre/tarih belirlemek için gereken anahtar (sadece sen bil).\n" +
+                    "Arkadaşın bu anahtarı bilmez; süresi dolunca senden ister.",
+                    true, "Kaydet", out anahtar))
+                return false;
+
+            DateTime bitis;
+            if (!TarihSor("Kullanım bitiş tarihi",
+                    "Bu şifre hangi tarihe kadar geçerli olacak?", out bitis))
+                return false;
+
+            YazKilit(sifre, anahtar, bitis);
             try { File.WriteAllText(BayrakYolu, DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture)); }
             catch { /* bayrak yazılamazsa kilit yine çalışır */ }
 
-            MessageBox.Show("Şifre kaydedildi.\n\nŞifreyi unutursan panel açılmaz; not almayı unutma.",
+            long gun = (bitis.Ticks - DateTime.UtcNow.Ticks) / TimeSpan.TicksPerDay;
+            MessageBox.Show("Şifre kaydedildi.\n\nGeçerlilik: " + gun + " gün (" +
+                bitis.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) + " tarihine kadar).\n" +
+                "Süre dolunca kullanıcı kendi şifresini belirleyemez; admin anahtarıyla yenile.",
                 "Metraj Panel", MessageBoxButton.OK, MessageBoxImage.Information);
             return true;
         }
 
-        private static bool Giris(string kilitYolu)
+        private static bool Giris(KilitVeri k, string baslik, string aciklama)
         {
-            var satir = File.ReadAllLines(kilitYolu);
-            if (satir.Length < 4 || satir[0].Trim() != "v1")
-                throw new InvalidDataException("Kilit dosyası bozuk veya tanınmıyor.");
-
-            int tur = int.Parse(satir[1].Trim(), CultureInfo.InvariantCulture);
-            byte[] tuz = Convert.FromBase64String(satir[2].Trim());
-            byte[] beklenen = Convert.FromBase64String(satir[3].Trim());
-
             while (true)
             {
                 string s;
-                if (!SifreSor("Panel girişi", "Metraj Panel'e girmek için şifreni gir.",
-                        false, "Giriş", out s))
+                if (!SifreSor(baslik, aciklama, false, "Giriş", out s))
                     return false;
 
-                if (Esit(Ozetle(s, tuz, tur), beklenen))
+                if (Esit(Ozetle(s, k.Tuz, k.Tur), k.KullaniciHash))
                 {
                     DenemeleriSifirla();
-                    // Bu makinede başarılı giriş yapıldı: kilit dosyası silinirse
-                    // yeniden şifre belirleme ekranı açılmasın.
-                    try
-                    {
-                        if (!File.Exists(BayrakYolu))
-                            File.WriteAllText(BayrakYolu, DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
-                    }
-                    catch { }
                     return true;
                 }
 
@@ -208,18 +263,61 @@ namespace MetrajPanel
             }
         }
 
-        private static bool YeniSifreYaz()
+        private static bool YeniSifreYaz(string adminAnahtar, KilitVeri mevcut)
         {
-            string yeni;
-            if (!SifreSor("Yeni şifre", "Yeni şifreyi iki kez gir.", true, "Kaydet", out yeni))
+            string sifre;
+            if (!SifreSor("Yeni kullanıcı şifresi", "Yeni şifreyi iki kez gir.", true, "Kaydet", out sifre))
                 return false;
 
-            YazKilit(yeni);
+            DateTime bitis;
+            if (!TarihSor("Yeni kullanım bitiş tarihi",
+                    "Bu şifre hangi tarihe kadar geçerli olacak?", out bitis))
+                return false;
+
+            YazKilit(sifre, adminAnahtar, bitis);
             DenemeleriSifirla();
             return true;
         }
 
-        // ---------- hash / dosya ----------
+        // ---------- veri modeli / hash / dosya ----------
+
+        private sealed class KilitVeri
+        {
+            public string Surum;
+            public int Tur;
+            public byte[] Tuz;
+            public byte[] KullaniciHash;
+            public byte[] AdminHash;
+            public long BitisTarihi;
+        }
+
+        private static KilitVeri KilitOku(string yol)
+        {
+            var satir = File.ReadAllLines(yol);
+            if (satir.Length == 0 || string.IsNullOrWhiteSpace(satir[0]))
+                throw new InvalidDataException("Kilit dosyası boş.");
+
+            string surum = satir[0].Trim();
+
+            // Sürüm uyuşmazlığı: hata verme, çağıran tarafa bildir
+            // (eski v1 / tanınmayan format → yeniden kurulum / migrasyon).
+            if (surum != Surum)
+                return new KilitVeri { Surum = surum };
+
+            // v2 kilit: 6 satır (sürüm + 5 alan).
+            if (satir.Length < 6)
+                throw new InvalidDataException("Kilit dosyası bozuk veya tanınmıyor.");
+
+            return new KilitVeri
+            {
+                Surum = surum,
+                Tur = int.Parse(satir[1].Trim(), CultureInfo.InvariantCulture),
+                Tuz = Convert.FromBase64String(satir[2].Trim()),
+                KullaniciHash = Convert.FromBase64String(satir[3].Trim()),
+                AdminHash = Convert.FromBase64String(satir[4].Trim()),
+                BitisTarihi = long.Parse(satir[5].Trim(), CultureInfo.InvariantCulture)
+            };
+        }
 
         private static byte[] Ozetle(string sifre, byte[] tuz, int tur)
         {
@@ -235,17 +333,19 @@ namespace MetrajPanel
             return fark == 0;
         }
 
-        private static void YazKilit(string sifre)
+        private static void YazKilit(string sifre, string adminAnahtar, DateTime bitis)
         {
             byte[] tuz = new byte[16];
             using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(tuz);
 
             string icerik = string.Join("\n", new[]
             {
-                "v1",
+                Surum,
                 Turlar.ToString(CultureInfo.InvariantCulture),
                 Convert.ToBase64String(tuz),
-                Convert.ToBase64String(Ozetle(sifre, tuz, Turlar))
+                Convert.ToBase64String(Ozetle(sifre, tuz, Turlar)),
+                Convert.ToBase64String(Ozetle(adminAnahtar, tuz, Turlar)),
+                bitis.Ticks.ToString(CultureInfo.InvariantCulture)
             });
 
             // Önce DLL'in yanına yaz (taşınabilir olsun), olmazsa %APPDATA%.
@@ -266,7 +366,6 @@ namespace MetrajPanel
 
         // ---------- deneme sayacı ----------
 
-        /// <summary>Yanlış denemeyi artırır; kalan hakkı döner (0 = bekleme başladı).</summary>
         private static int DenemeArttir()
         {
             int sayi, seviye;
@@ -323,7 +422,6 @@ namespace MetrajPanel
             long kalan = bitis - DateTime.UtcNow.Ticks;
             if (kalan <= 0)
             {
-                // Süre doldu: bekleme damgasını sil, seviye korunur (sonraki bekleme daha uzun).
                 try
                 {
                     File.WriteAllText(DenemeYolu, string.Join("|", new[]
@@ -350,6 +448,90 @@ namespace MetrajPanel
             int dk = saniye / 60;
             int sn = saniye % 60;
             return "Çok fazla yanlış deneme.\n\nKalan bekleme: " + dk + " dk " + sn + " sn";
+        }
+
+        // ---------- tarih penceresi ----------
+
+        private static bool TarihSor(string baslik, string aciklama, out DateTime tarih)
+        {
+            tarih = DateTime.Today.AddDays(30);
+
+            var pencere = new Window
+            {
+                Title = "Metraj Panel",
+                Width = 380,
+                SizeToContent = SizeToContent.Height,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false,
+                Topmost = true,
+                Background = new SolidColorBrush(Color.FromRgb(0xF7, 0xF8, 0xFA)),
+                FontFamily = new FontFamily("Segoe UI"),
+                FontSize = 13
+            };
+
+            var yigin = new StackPanel { Margin = new Thickness(22) };
+            yigin.Children.Add(new TextBlock
+            {
+                Text = baslik,
+                FontSize = 17,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(Color.FromRgb(0x1F, 0x29, 0x37))
+            });
+            yigin.Children.Add(new TextBlock
+            {
+                Text = aciklama,
+                Margin = new Thickness(0, 8, 0, 0),
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = new SolidColorBrush(Color.FromRgb(0x4B, 0x55, 0x63))
+            });
+
+            var dp = new DatePicker
+            {
+                SelectedDate = DateTime.Today.AddDays(30),
+                Margin = new Thickness(0, 14, 0, 0),
+                FontSize = 14
+            };
+            yigin.Children.Add(dp);
+
+            var hata = new TextBlock
+            {
+                Margin = new Thickness(0, 8, 0, 0),
+                Foreground = new SolidColorBrush(Color.FromRgb(0xB0, 0x25, 0x25)),
+                Visibility = Visibility.Collapsed
+            };
+            yigin.Children.Add(hata);
+
+            var dugmeler = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(0, 18, 0, 0)
+            };
+            var iptal = new Button { Content = "İptal", Width = 90, Height = 30, IsCancel = true, Margin = new Thickness(0, 0, 8, 0) };
+            var tamam = new Button { Content = "Kaydet", Width = 90, Height = 30, IsDefault = true };
+            dugmeler.Children.Add(iptal);
+            dugmeler.Children.Add(tamam);
+            yigin.Children.Add(dugmeler);
+
+            DateTime secilen = tarih;
+            tamam.Click += (s, e) =>
+            {
+                if (!dp.SelectedDate.HasValue)
+                {
+                    hata.Text = "Geçerli bir tarih seç.";
+                    hata.Visibility = Visibility.Visible;
+                    return;
+                }
+                secilen = dp.SelectedDate.Value.Date;
+                pencere.DialogResult = true;
+            };
+            iptal.Click += (s, e) => { pencere.DialogResult = false; };
+            pencere.Content = yigin;
+
+            bool onay = pencere.ShowDialog() == true;
+            if (onay) tarih = secilen;
+            return onay;
         }
 
         // ---------- şifre penceresi ----------
@@ -441,13 +623,13 @@ namespace MetrajPanel
                 string a = p1.Password;
                 if (a.Length < EnAzUzunluk)
                 {
-                    hata.Text = "Şifre en az " + EnAzUzunluk + " karakter olmalı.";
+                    hata.Text = "En az " + EnAzUzunluk + " karakter olmalı.";
                     hata.Visibility = Visibility.Visible;
                     return;
                 }
                 if (ciftAlan && a != p2.Password)
                 {
-                    hata.Text = "Şifreler aynı değil.";
+                    hata.Text = "Girdiklerin aynı değil.";
                     hata.Visibility = Visibility.Visible;
                     return;
                 }

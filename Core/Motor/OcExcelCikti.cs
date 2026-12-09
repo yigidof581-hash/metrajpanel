@@ -469,6 +469,15 @@ namespace MetrajPanel.Core.Motor
 
             int sonVeri = Math.Max(1, satirlar.Count + 1);
             BiçimlendirVeriAraligi(ws, "A1", "I" + sonVeri.ToString(CI), new[] { 5 }, "#,##0.00");
+
+            // TOPLAM satırı: miktar sütununun altında (kullanıcı elle toplamasın).
+            int toplamRow = satirlar.Count + 2;
+            ws.Cells[toplamRow, 2] = "TOPLAM";
+            ws.Cells[toplamRow, 2].Font.Bold = true;
+            ws.Cells[toplamRow, 5] = satirlar.Sum(s => s.Miktar).ToString("0.00", CI);
+            ws.Cells[toplamRow, 5].Font.Bold = true;
+            ws.Cells[toplamRow, 5].NumberFormat = "#,##0.00";
+
             ws.Columns.AutoFit();
         }
 
