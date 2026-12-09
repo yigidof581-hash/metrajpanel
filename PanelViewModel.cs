@@ -362,7 +362,7 @@ namespace MetrajPanel
                     belge, null, _secilenIdler,
                     KatmanFiltresi, KatmanAktif,
                     BlokFiltresi, BlokAktif,
-                    katalog);
+                    katalog, _seciliProfil);
 
                 if (!sonuc.Basarili)
                 {
@@ -872,6 +872,129 @@ namespace MetrajPanel
             var m = System.Text.RegularExpressions.Regex.Match(metin, @"\bDN\s*[-:]?\s*(\d{2,3})\b",
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             return m.Success ? "DN" + m.Groups[1].Value : null;
+        }
+
+        /// <summary>Son hesaplanan ekipman BOM'u (BomPenceresi bu koleksiyonu gösterir).</summary>
+        public ObservableCollection<BomSatiri> BomListesi { get; } = new ObservableCollection<BomSatiri>();
+
+        private List<BomSatiri> _sonBom = new List<BomSatiri>();
+
+        /// <summary>
+        /// Ekipman BOM'u (malzeme listesi): son analizde toplanan blokları katalog desenleriyle
+        /// eşleştirip adet + birim fiyat + tutar üretir. Çizimi değiştirmez.
+        /// </summary>
+        public void BomHesapla()
+        {
+            var snap = PanelMetrajMotorYeni.LastSnapshot;
+            if (snap == null || snap.Nokta.Count == 0)
+            {
+                MessageBox.Show(
+                    "BOM için önce \"Analiz Et\" çalıştırın.\n\nBloklar analiz sırasında toplanır; " +
+                    "seçim yapıp Analiz Et dedikten sonra BOM hazırlanabilir.",
+                    "Bilgi", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            try
+            {
+                DurumMetni = "BOM hesaplanıyor...";
+                Log("BOM başlatıldı: " + snap.Nokta.Count + " blok.");
+
+                var katalog = PanelMetrajMotorYeni.KutuphaneKatalogu(_seciliProfil);
+                if (katalog == null || katalog.Count == 0)
+                {
+                    DurumMetni = "BOM: katalog boş";
+                    Log("BOM durduruldu: kütüphane kataloğu yüklenemedi (Data\\Kutuphane).");
+                    MessageBox.Show("Malzeme kataloğu yüklenemedi (Data\\Kutuphane).", "Uyarı",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                var bom = BomMotor.EkipmanBomOlustur(snap.Nokta, katalog);
+                _sonBom = bom;
+
+                BomListesi.Clear();
+                foreach (var s in bom) BomListesi.Add(s);
+
+                int tam = bom.Count(s => s.Durum == "tam");
+                int belirsiz = bom.Count(s => s.Durum == "dn-belirsiz");
+                int yok = bom.Count(s => s.Durum == "yok");
+                int adet = bom.Sum(s => s.Adet);
+                double tutar = BomMotor.ToplamFiyatHesapla(bom);
+
+                Log("BOM: " + bom.Count + " satır, " + adet + " adet | eşleşen " + tam +
+                    ", DN belirsiz " + belirsiz + ", eşleşmeyen " + yok +
+                    " | tutar " + tutar.ToString("N2") + " TL");
+                if (yok > 0) Log("Eşleşmeyen bloklar için kütüphaneye kayıt eklenebilir (Data\\Kutuphane\\ek-kalemler.json).");
+                if (tutar <= 0) Log("UYARI: birim fiyatlar 0 — 'Fiyat Yükle' ile fiyat listesi yükleyin.");
+
+                DurumMetni = "BOM hazır: " + bom.Count + " satır / " + adet + " adet";
+                new BomPenceresi(this).Show();
+            }
+            catch (System.Exception ex)
+            {
+                DurumMetni = "BOM hatası";
+                Log("BOM hatası: " + ex.ToString());
+                MessageBox.Show("BOM sırasında hata oluştu:\n\n" + ex.Message, "Hata",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>Son BOM'u CSV'ye yazar (UTF-8 BOM, Excel uyumlu, noktalı virgül ayraçlı).</summary>
+        public void BomCsvAktar()
+        {
+            if (_sonBom.Count == 0)
+            {
+                MessageBox.Show("Önce BOM hesaplayın.", "Uyarı", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            try
+            {
+                var dlg = new Microsoft.Win32.SaveFileDialog
+                {
+                    Filter = "CSV Dosyası (*.csv)|*.csv",
+                    FileName = "BOM.csv"
+                };
+                if (dlg.ShowDialog() != true) return;
+
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine("Blok;DN;Malzeme Kodu;Malzeme Adi;Kategori;Birim;Adet;Birim Fiyat;Tutar;Durum");
+                foreach (var s in _sonBom)
+                {
+                    sb.AppendLine(string.Join(";", new[]
+                    {
+                        CsvAlan(s.BlokAdi),
+                        s.DnMm.HasValue ? s.DnMm.Value.ToString(CultureInfo.InvariantCulture) : "",
+                        CsvAlan(s.MalzemeKodu),
+                        CsvAlan(s.MalzemeAdi),
+                        CsvAlan(s.Kategori),
+                        CsvAlan(string.IsNullOrWhiteSpace(s.Birim) ? "Adet" : s.Birim),
+                        s.Adet.ToString(CultureInfo.InvariantCulture),
+                        s.BirimFiyat.ToString("0.00", CultureInfo.InvariantCulture),
+                        s.ToplamFiyat.ToString("0.00", CultureInfo.InvariantCulture),
+                        CsvAlan(s.Durum)
+                    }));
+                }
+                sb.AppendLine("TOPLAM;;;;;;" + _sonBom.Sum(s => s.Adet).ToString(CultureInfo.InvariantCulture)
+                    + ";;" + BomMotor.ToplamFiyatHesapla(_sonBom).ToString("0.00", CultureInfo.InvariantCulture) + ";");
+
+                File.WriteAllText(dlg.FileName, sb.ToString(), new System.Text.UTF8Encoding(true));
+                Log("BOM CSV'ye aktarıldı: " + dlg.FileName);
+                DurumMetni = "BOM CSV'ye aktarıldı";
+                MessageBox.Show("BOM CSV'ye aktarıldı.", "Bilgi", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (System.Exception ex)
+            {
+                Log("BOM CSV hatası: " + ex.Message);
+                DurumMetni = "BOM CSV hatası";
+            }
+        }
+
+        private static string CsvAlan(string deger)
+        {
+            if (string.IsNullOrEmpty(deger)) return "";
+            return "\"" + deger.Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ") + "\"";
         }
 
         public void ExcelAktar()

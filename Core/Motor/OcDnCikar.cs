@@ -19,8 +19,30 @@ namespace MetrajPanel.Core.Motor
             new Regex(@"(\d{1,4})\s*mm\b", RegexOptions.IgnoreCase | RegexOptions.Compiled),
         };
 
-        // İnç gösterimi: 2" / 2″ / 1 1/2"
-        private static readonly Regex _incDesen = new Regex(@"(\d+(?:[.,]\d+)?)\s*[""″”]", RegexOptions.Compiled);
+        // İnç işareti: " ” ″ veya iki kesme ('' — AutoCAD'de en yaygın) ya da tek kesme,
+        // ayrıca "inch / inç / parmak" son eki.
+        private const string IncIsaret = @"(?:[""″”]|'{1,2}|\s*(?:inch|inç|parmak)\b)";
+
+        // İnç gösterimi: önce karışık kesir (1 1/2", 1-1/2", 1 1/2''), sonra basit kesir (3/4"),
+        // en son tam sayı (2"). İşaretsiz "1 1/4" için ayrı kural var.
+        private static readonly Regex _incKarisik = new Regex(
+            @"(\d+)\s*(?:[-\u2013]\s*|\s+)(\d+)\s*/\s*(\d+)\s*" + IncIsaret, RegexOptions.Compiled);
+        private static readonly Regex _incKesir = new Regex(
+            @"(\d+)\s*/\s*(\d+)\s*" + IncIsaret, RegexOptions.Compiled);
+        private static readonly Regex _incTam = new Regex(
+            @"(\d+(?:[.,]\d+)?)\s*" + IncIsaret, RegexOptions.Compiled);
+
+        // Metnin TAMAMI "1 1/4" gibi karma kesirse inç kabul et (boru etiketlerinde yaygın).
+        private static readonly Regex _incIsaretsiz = new Regex(
+            @"^\s*(\d{1,2})\s+(\d{1,2})\s*/\s*(\d{1,2})\s*$", RegexOptions.Compiled);
+
+        // Tek karakter kesirler (1¼", ½") → normalleştirilir.
+        private static readonly Dictionary<char, string> _kesirKarakter = new Dictionary<char, string>
+        {
+            { '\u00BC', "1/4" }, { '\u00BD', "1/2" }, { '\u00BE', "3/4" },
+            { '\u215B', "1/8" }, { '\u215C', "3/8" }, { '\u215D', "5/8" }, { '\u215E', "7/8" },
+            { '\u2153', "1/3" }, { '\u2154', "2/3" },
+        };
 
         // B.M.K (boru merkez kotu): "B.M.K:2450", "BMK 2450", "B.M.K. = 2450"
         private static readonly Regex _bmkDesen = new Regex(
@@ -30,8 +52,24 @@ namespace MetrajPanel.Core.Motor
         // İnç → DN karşılığı (yaygın nominal çaplar)
         private static readonly Dictionary<double, int> _incDn = new Dictionary<double, int>
         {
-            { 0.5, 15 }, { 0.75, 20 }, { 1.0, 25 }, { 1.25, 32 }, { 1.5, 40 }, { 2.0, 50 },
-            { 2.5, 65 }, { 3.0, 80 }, { 4.0, 100 }, { 5.0, 125 }, { 6.0, 150 }, { 8.0, 200 },
+            { 0.375, 10 }, { 0.5, 15 }, { 0.625, 18 }, { 0.75, 20 }, { 0.875, 22 },
+            { 1.0, 25 }, { 1.125, 28 }, { 1.25, 32 }, { 1.375, 35 }, { 1.5, 40 }, { 1.75, 45 },
+            { 2.0, 50 }, { 2.5, 65 }, { 3.0, 80 }, { 3.5, 90 }, { 4.0, 100 },
+            { 5.0, 125 }, { 6.0, 150 }, { 8.0, 200 }, { 10.0, 250 }, { 12.0, 300 },
+        };
+
+        // Yalın çap yazısı: "110", "PVC-110", "ATIKSU_160" → yalnız nominal DN listesindekiler kabul.
+        private static readonly Regex _yalinSayi = new Regex(
+            @"(?:^|[-\u2013_ ])(\d{2,4})\s*$", RegexOptions.Compiled);
+
+        // "160'lık", "50 lik" gibi yazılar → yalnız nominal DN listesindekiler kabul.
+        private static readonly Regex _likDesen = new Regex(
+            @"(\d{2,4})\s*['\u2019`]?\s*l[\u0131i]k\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly HashSet<int> _nominalDn = new HashSet<int>
+        {
+            6, 8, 10, 15, 18, 20, 22, 25, 28, 32, 35, 40, 45, 50, 65, 80, 90,
+            100, 110, 125, 150, 160, 200, 250, 300, 350, 400
         };
 
         private const int DN_ALT_SINIR = 6;
@@ -39,6 +77,7 @@ namespace MetrajPanel.Core.Motor
 
         /// <summary>
         /// Bir metinden DN çıkarır. Bulamazsa null (sessiz sıfır yok).
+        /// Sıra: DN/Ø/mm → inç (kesir dahil) → yalın nominal çap.
         /// </summary>
         public static int? MetindenDn(string metin)
         {
@@ -58,19 +97,142 @@ namespace MetrajPanel.Core.Motor
                 }
             }
 
-            var inc = _incDesen.Match(metin);
-            if (inc.Success)
-            {
-                string sayi = inc.Groups[1].Value.Replace(',', '.');
-                if (double.TryParse(sayi, NumberStyles.Float, CultureInfo.InvariantCulture, out double deger))
-                {
-                    var yuvarla = Math.Round(deger, 2);
-                    if (_incDn.TryGetValue(yuvarla, out int dn))
-                        return dn;
-                }
-            }
+            if (InctenDn(metin, out int dnInc)) return dnInc;
+
+            var lik = _likDesen.Match(metin);
+            if (lik.Success && int.TryParse(lik.Groups[1].Value, out int dnLik)
+                && _nominalDn.Contains(dnLik))
+                return dnLik;
+
+            if (YalinCapDn(metin, out int dnYalin)) return dnYalin;
 
             return null;
+        }
+
+        /// <summary>
+        /// İnç yazısını DN'e çevirir: "1 1/2\"" → 40, "1 1/4\"" → 32, "3/4\"" → 20, "2\"" → 50.
+        /// Karışık kesir, tek başına "4\"" diye okunmasın diye kesir kalıpları önce denenir.
+        /// </summary>
+        private static bool InctenDn(string metin, out int dn)
+        {
+            dn = 0;
+
+            // Tek karakter kesirleri normalleştir: "1¼\"" → "1 1/4\"", "½\"" → "1/2\"".
+            metin = KesirleriNormallestir(metin);
+
+            var k = _incKarisik.Match(metin);
+            if (k.Success
+                && double.TryParse(k.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out double tam)
+                && double.TryParse(k.Groups[2].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out double pay)
+                && double.TryParse(k.Groups[3].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out double payda)
+                && payda > 0)
+            {
+                return IncDnBul(tam + pay / payda, out dn);
+            }
+
+            // İşaretsiz karma kesir: metnin tamamı "1 1/4" ise inç kabul et.
+            var s = _incIsaretsiz.Match(metin);
+            if (s.Success
+                && double.TryParse(s.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out double sTam)
+                && double.TryParse(s.Groups[2].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out double sPay)
+                && double.TryParse(s.Groups[3].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out double sPayda)
+                && sPayda > 0)
+            {
+                return IncDnBul(sTam + sPay / sPayda, out dn);
+            }
+
+            var f = _incKesir.Match(metin);
+            if (f.Success
+                && double.TryParse(f.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out double fpay)
+                && double.TryParse(f.Groups[2].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out double fpayda)
+                && fpayda > 0)
+            {
+                return IncDnBul(fpay / fpayda, out dn);
+            }
+
+            var t = _incTam.Match(metin);
+            if (t.Success
+                && double.TryParse(t.Groups[1].Value.Replace(',', '.'), NumberStyles.Float,
+                    CultureInfo.InvariantCulture, out double deger))
+            {
+                return IncDnBul(deger, out dn);
+            }
+
+            return false;
+        }
+
+        private static string KesirleriNormallestir(string metin)
+        {
+            if (string.IsNullOrEmpty(metin)) return metin;
+            string s = metin;
+            foreach (var kv in _kesirKarakter)
+            {
+                if (s.IndexOf(kv.Key) >= 0)
+                    s = s.Replace(kv.Key.ToString(), " " + kv.Value);
+            }
+            return s;
+        }
+
+        private static bool IncDnBul(double inc, out int dn)
+        {
+            dn = 0;
+            double yuvarla = Math.Round(inc, 3);
+            if (_incDn.TryGetValue(yuvarla, out dn))
+                return true;
+
+            // Küçük yuvarlama farkları (1,2499 gibi) için ±0,02 tolerans.
+            foreach (var kv in _incDn)
+            {
+                if (Math.Abs(kv.Key - yuvarla) <= 0.02)
+                {
+                    dn = kv.Value;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// "110", "PVC-110", "ATIKSU_160" gibi yazılardan çap okur; yalnız nominal DN listesi geçerli.
+        /// (Kot, ölçü, yıl gibi sayılar DN sanılmaz.)
+        /// </summary>
+        private static bool YalinCapDn(string metin, out int dn)
+        {
+            dn = 0;
+            var m = _yalinSayi.Match(metin.Trim());
+            if (!m.Success) return false;
+            return int.TryParse(m.Groups[1].Value, out dn) && _nominalDn.Contains(dn);
+        }
+
+        /// <summary>
+        /// Çap yazısına benzeyen ama okunamayan metinleri döndürür (en fazla <paramref name="enFazla"/> tekil).
+        /// "1''" / "1 1/4''" gibi tanınmayan inç yazıları sessizce kaybolmasın diye kullanılır.
+        /// </summary>
+        public static List<string> SupheliMetinler(IEnumerable<MetinPoco> metinler, int enFazla = 10)
+        {
+            var sonuc = new List<string>();
+            if (metinler == null || enFazla <= 0) return sonuc;
+
+            foreach (var m in metinler)
+            {
+                if (m == null || string.IsNullOrWhiteSpace(m.Metin)) continue;
+
+                string t = m.Metin.Trim();
+                if (MetindenDn(t).HasValue) continue;
+
+                // Tarih (12/09/2026) ölçü sanılmasın.
+                if (Regex.IsMatch(t, @"^\d{1,2}[/.]\d{1,2}[/.]\d{2,4}$")) continue;
+
+                bool olcuGibi = Regex.IsMatch(t, @"\d") &&
+                                Regex.IsMatch(t, @"[""″”']|[¼½¾⅛⅜⅝⅞]|\d+\s*/\s*\d+|\bmm\b|DN|Ø|parmak|inch|inç",
+                                    RegexOptions.IgnoreCase);
+                if (!olcuGibi) continue;
+
+                if (!sonuc.Contains(t)) sonuc.Add(t);
+                if (sonuc.Count >= enFazla) break;
+            }
+
+            return sonuc;
         }
 
         /// <summary>
@@ -111,13 +273,16 @@ namespace MetrajPanel.Core.Motor
 
         /// <summary>
         /// DN'si boş borulara, en yakın metindeki çapı atar.
+        /// <paramref name="mevcutDnEzersiz"/> true ise katmandan gelen DN de yazıyla değiştirilir
+        /// (yazı, çizimi çizenin niyetidir; katman adı yalnızca yedek bilgidir).
         /// Dönen tuple: (güncellenmiş boru listesi, kaç boruya DN atandığı).
         /// Tolerans dışında kalan boruya dokunulmaz — DN'siz kalır, uydurulmaz.
         /// </summary>
         public static (List<BoruPoco> Borular, int AtananSayisi) DnAta(
             List<BoruPoco> borular,
             List<MetinPoco> metinler,
-            double toleransM = 2.0)
+            double toleransM = 2.0,
+            bool mevcutDnEzersiz = false)
         {
             if (metinler == null || metinler.Count == 0)
                 return (borular, 0);
@@ -143,7 +308,7 @@ namespace MetrajPanel.Core.Motor
             for (int i = 0; i < borular.Count; i++)
             {
                 sonuc.Add(borular[i]);
-                if (borular[i].Dn.HasValue) continue;
+                if (borular[i].Dn.HasValue && !mevcutDnEzersiz) continue;
 
                 string h = borular[i].Handle ?? "";
                 if (!gruplar.TryGetValue(h, out var liste))
@@ -211,6 +376,10 @@ namespace MetrajPanel.Core.Motor
 
             int atanan = 0;
 
+            // Segment birden çok dilime bölünürse ilk dilim yerinde kalır,
+            // kalanlar burada biriktirilir (üst üste yazıp parça kaybetmemek için).
+            var ekler = new Dictionary<int, List<BoruPoco>>();
+
             foreach (var kv in etiketler)
             {
                 // Etiketleri hat boyunca sırala (0 = baş, toplam = son).
@@ -263,7 +432,7 @@ namespace MetrajPanel.Core.Motor
                         double t1 = (a1 - bas) / segLen;
 
                         parca++;
-                        sonuc[idx] = new BoruPoco
+                        var yeni = new BoruPoco
                         {
                             Handle = b.Handle + "-dn" + parca.ToString(CultureInfo.InvariantCulture),
                             Layer = b.Layer,
@@ -273,12 +442,37 @@ namespace MetrajPanel.Core.Motor
                             Dn = dnSec,
                             Bmk = b.Bmk
                         };
+                        if (parca == 1)
+                        {
+                            sonuc[idx] = yeni;
+                        }
+                        else
+                        {
+                            if (!ekler.TryGetValue(idx, out var ek))
+                            {
+                                ek = new List<BoruPoco>();
+                                ekler[idx] = ek;
+                            }
+                            ek.Add(yeni);
+                        }
                         atanan++;
                     }
                 }
             }
 
-            return (sonuc, atanan);
+            if (ekler.Count == 0)
+                return (sonuc, atanan);
+
+            // Dilimleri özgün sıraya göre birleştir.
+            var birlesik = new List<BoruPoco>(sonuc.Count + ekler.Count);
+            for (int i = 0; i < sonuc.Count; i++)
+            {
+                birlesik.Add(sonuc[i]);
+                if (ekler.TryGetValue(i, out var ek))
+                    birlesik.AddRange(ek);
+            }
+
+            return (birlesik, atanan);
         }
 
         /// <summary>Konum (s) en yakın olan etiketin DN'sini döndürür.</summary>

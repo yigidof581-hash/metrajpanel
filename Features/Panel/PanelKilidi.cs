@@ -188,10 +188,17 @@ namespace MetrajPanel
                     return;
                 }
 
-                if (!YeniSifreYaz(anahtar, k)) return;
+                // Admin anahtarı isteğe bağlı değiştirilebilir (boş = aynı kalsın).
+                string yeniAnahtar;
+                if (!YeniAdminAnahtarSor(out yeniAnahtar)) return;
+                string anahtarYaz = string.IsNullOrEmpty(yeniAnahtar) ? anahtar : yeniAnahtar;
 
-                MessageBox.Show("Şifre ve kullanım süresi güncellendi.", "Metraj Panel",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                if (!YeniSifreYaz(anahtarYaz, k)) return;
+
+                MessageBox.Show(string.IsNullOrEmpty(yeniAnahtar)
+                        ? "Şifre ve kullanım süresi güncellendi."
+                        : "Şifre, admin anahtarı ve kullanım süresi güncellendi.",
+                    "Metraj Panel", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
@@ -535,6 +542,128 @@ namespace MetrajPanel
         }
 
         // ---------- şifre penceresi ----------
+
+        /// <summary>
+        /// Yeni admin anahtarını sorar. Boş bırakılırsa anahtar değişmez (true + null döner).
+        /// Girilirse en az <see cref="EnAzUzunluk"/> karakter ve iki alan aynı olmalı.
+        /// İptal edilirse false döner.
+        /// </summary>
+        private static bool YeniAdminAnahtarSor(out string yeniAnahtar)
+        {
+            yeniAnahtar = null;
+            string sonuc = null;
+            bool vazgec = false;
+
+            var pencere = new Window
+            {
+                Title = "Metraj Panel",
+                Width = 430,
+                SizeToContent = SizeToContent.Height,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false,
+                Topmost = true,
+                Background = new SolidColorBrush(Color.FromRgb(0xF7, 0xF8, 0xFA)),
+                FontFamily = new FontFamily("Segoe UI"),
+                FontSize = 13
+            };
+
+            var yigin = new StackPanel { Margin = new Thickness(22) };
+
+            yigin.Children.Add(new TextBlock
+            {
+                Text = "Admin anahtarı",
+                FontSize = 18,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(Color.FromRgb(0x1F, 0x29, 0x37))
+            });
+
+            yigin.Children.Add(new TextBlock
+            {
+                Text = "Yeni admin anahtarını iki kez gir. Değiştirmek istemiyorsan " +
+                       "alanları boş bırakıp \"Kaydet\" düğmesine bas.",
+                Margin = new Thickness(0, 8, 0, 0),
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = new SolidColorBrush(Color.FromRgb(0x4B, 0x55, 0x63))
+            });
+
+            var p1 = new PasswordBox
+            {
+                Margin = new Thickness(0, 16, 0, 0),
+                Height = 32,
+                Padding = new Thickness(8, 4, 8, 4),
+                FontSize = 14
+            };
+            var p2 = new PasswordBox
+            {
+                Margin = new Thickness(0, 8, 0, 0),
+                Height = 32,
+                Padding = new Thickness(8, 4, 8, 4),
+                FontSize = 14
+            };
+            yigin.Children.Add(p1);
+            yigin.Children.Add(p2);
+
+            var hata = new TextBlock
+            {
+                Margin = new Thickness(0, 8, 0, 0),
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = new SolidColorBrush(Color.FromRgb(0xB0, 0x25, 0x25)),
+                Visibility = Visibility.Collapsed
+            };
+            yigin.Children.Add(hata);
+
+            var dugmeler = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(0, 18, 0, 0)
+            };
+
+            var iptal = new Button { Content = "İptal", Width = 90, Height = 30, IsCancel = true, Margin = new Thickness(0, 0, 8, 0) };
+            var tamam = new Button { Content = "Kaydet", Width = 90, Height = 30, IsDefault = true };
+            dugmeler.Children.Add(iptal);
+            dugmeler.Children.Add(tamam);
+            yigin.Children.Add(dugmeler);
+
+            tamam.Click += (s, e) =>
+            {
+                string a = p1.Password ?? string.Empty;
+                if (a.Length == 0 && (p2.Password ?? string.Empty).Length == 0)
+                {
+                    sonuc = null; // boş = değişmesin
+                    pencere.DialogResult = true;
+                    return;
+                }
+                if (a.Length < EnAzUzunluk)
+                {
+                    hata.Text = "En az " + EnAzUzunluk + " karakter olmalı.";
+                    hata.Visibility = Visibility.Visible;
+                    return;
+                }
+                if (a != p2.Password)
+                {
+                    hata.Text = "Girdiklerin aynı değil.";
+                    hata.Visibility = Visibility.Visible;
+                    return;
+                }
+                sonuc = a;
+                pencere.DialogResult = true;
+            };
+
+            iptal.Click += (s, e) =>
+            {
+                vazgec = true;
+                pencere.DialogResult = false;
+            };
+            pencere.Loaded += (s, e) => p1.Focus();
+            pencere.Content = yigin;
+
+            bool onay = pencere.ShowDialog() == true;
+            if (!onay || vazgec) return false;
+            yeniAnahtar = sonuc;
+            return true;
+        }
 
         private static bool SifreSor(string baslik, string aciklama, bool ciftAlan,
                                      string dugmeYazi, out string sifre)

@@ -280,6 +280,8 @@
                         <Button Content="Rapor CSV" Click="BtnRaporCsv_Click" Style="{StaticResource SecondaryButtonStyle}"/>
                         <Button Content="Toplu Tarama (Oda)" Click="BtnTopluTarama_Click" Style="{StaticResource SecondaryButtonStyle}"
                                 ToolTip="Klasördeki DWG/DXF'leri AutoCAD'siz OdaOku.exe ile toplu tarar (METRAJTARA)"/>
+                        <Button Content="BOM (Malzeme Listesi)" Click="BtnBom_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Analiz edilen blokları kütüphaneyle eşleştirip malzeme listesi (adet + birim fiyat + tutar) üretir"/>
                     </WrapPanel>
                 </TabItem>
             </TabControl>

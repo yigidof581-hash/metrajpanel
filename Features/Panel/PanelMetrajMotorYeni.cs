@@ -312,7 +312,8 @@ namespace MetrajPanel.Features.Panel
             bool katmanAktif = false,
             string blokFiltresi = null,
             bool blokAktif = false,
-            List<MalzemeKatalog> katalog = null)
+            List<MalzemeKatalog> katalog = null,
+            TesisatTipi? profil = null)
         {
             var sonuc = new PanelMotorSonuc();
             if (belge == null) { sonuc.Hata = "Aktif AutoCAD belgesi yok."; return sonuc; }
@@ -323,6 +324,26 @@ namespace MetrajPanel.Features.Panel
             var metinler = new List<MetinPoco>();
             // Blok tanımı sabit nitelikleri blok adına göre bir kez okunur.
             var sabitNitelikOnbellek = new Dictionary<string, List<(Point3d Konum, string Metin)>>();
+
+            // --- Profil katman kuralı uygula ---
+            string[] aktifKatmanDesenleri = null;
+            string katmanEklemeUyarisi = "";
+            if (profil.HasValue)
+            {
+                aktifKatmanDesenleri = ProfilKatmanKurali.Getir(profil.Value);
+                if (aktifKatmanDesenleri != null && aktifKatmanDesenleri.Length > 0)
+                {
+                    // Kuralı katman filtresine uygula: sadece bu desenlere uyanlar kabul.
+                    // Motorun içindeki KatmanFiltresiGecer bunu zaten yapıyor;
+                    // burada önfiltre uygulayarak "elendi" raporu çikarabiliriz.
+                    katmanEklemeUyarisi = $"Profil {profil.Value}: sadece şu katmanlar ölçülür: {string.Join(", ", aktifKatmanDesenleri)}";
+                }
+                else
+                {
+                    katmanEklemeUyarisi = $"Profil {profil.Value}: katman kuralı uygulanamadı.";
+                }
+            }
+            // ------------------------------------------------
 
             try
             {
@@ -345,8 +366,26 @@ namespace MetrajPanel.Features.Panel
                         if (ent == null) continue;
                         sonuc.Okunan++;
 
+                        // 1) Kullanıcının katman filtresi (UI'dan gelen)
+                        bool katmanUyrugu1 = true;
                         if (katmanAktif && !KatmanFiltresiGecer(ent.Layer, katmanFiltresi))
-                            continue;
+                            katmanUyrugu1 = false;
+
+                        // 2) Profil kuralı: profil verildiyse sadece profilin katmanları
+                        bool katmanUyrugu2 = true;
+                        if (profil.HasValue && aktifKatmanDesenleri != null)
+                        {
+                            // GEN dışı profillere göre: sadece izin verilen desenlere uyanlar
+                            if (aktifKatmanDesenleri.Length > 0 &&
+                                !WildcardEslesListe(aktifKatmanDesenleri, ent.Layer))
+                            {
+                                katmanUyrugu2 = false;
+                            }
+                        }
+
+                        // Her iki kuralı da geçmesi gerekir.
+                        // Profil belirtilmemişse kural 2 (GEN) etkisiz, kural 1 aktif.
+                        if (!katmanUyrugu1 || !katmanUyrugu2) continue;
 
                         if (ent is BlockReference br)
                         {
@@ -419,11 +458,13 @@ namespace MetrajPanel.Features.Panel
                 // DN / B.M.K yazıları SEÇİMLE geldiği için (kullanıcı yazıyı borunun
                 // yanına seçer) atama sınırsız yarıçapla EN YAKIN boruya yapılır;
                 // birim/tolerans bug'ı (cm->1) artık sonucu bozmaz.
+                // mevcutDnEzersiz: katman adından gelen tek çap, yazıdaki gerçek çapları
+                // ezmesin (ör. katman "...DN32" ama hat üstünde 1 1/2" / 1 1/4" / 1").
                 double etiketTolerans = double.MaxValue;
                 int dnAtanan = 0;
                 try
                 {
-                    var dnSonuc = OcDnCikar.DnAta(snapshot.Lineer, metinler, etiketTolerans);
+                    var dnSonuc = OcDnCikar.DnAta(snapshot.Lineer, metinler, etiketTolerans, true);
                     snapshot.Lineer = dnSonuc.Borular;
                     dnAtanan = dnSonuc.AtananSayisi;
                     if (dnSonuc.AtananSayisi > 0)
@@ -435,6 +476,14 @@ namespace MetrajPanel.Features.Panel
                 {
                     sonuc.Uyarilar.Add("DN atama atlandı: " + HataOzeti(ex));
                 }
+
+                try
+                {
+                    var supheli = OcDnCikar.SupheliMetinler(metinler);
+                    if (supheli.Count > 0)
+                        sonuc.Uyarilar.Add("Okunamayan ölçü yazıları: " + string.Join(" | ", supheli));
+                }
+                catch { /* teşhis amaçlı; metrajı engellemez */ }
 
                 try
                 {
@@ -879,6 +928,19 @@ namespace MetrajPanel.Features.Panel
             if (string.IsNullOrEmpty(desen)) return false;
             string ifade = Regex.Escape(desen).Replace("\\*", ".*").Replace("\\?", ".");
             return Regex.IsMatch(deger ?? "", ifade, RegexOptions.IgnoreCase);
+        }
+
+        /// <summary>
+        /// Belirtilen desen listesi içinde en az birine eşleşen bir katman var mı?
+        /// </summary>
+        private static bool WildcardEslesListe(IEnumerable<string> desenler, string deger)
+        {
+            if (desenler == null || !desenler.Any()) return false;
+            foreach (var d in desenler)
+            {
+                if (WildcardEsles(d, deger)) return true;
+            }
+            return false;
         }
 
         /// <summary>

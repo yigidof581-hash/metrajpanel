@@ -525,6 +525,12 @@ namespace MetrajPanel
             if (vm != null) vm.TopluTaramaAc();
         }
 
+        private void BtnBom_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm != null) vm.BomHesapla();
+        }
+
         private void BtnKalemSec_Click(object sender, RoutedEventArgs e)
         {
             var vm = DataContext as PanelViewModel;
