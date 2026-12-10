@@ -328,11 +328,10 @@ namespace MetrajPanel.Features.Panel
             // Aynı blok adı + aynı konum = üst üste çizilmiş kopya → tek sayılır.
             var gorulenBlokKonumlari = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             int blokTekrari = 0;
-            // Profil filtresinin elediği eğriler sessizce kaybolmasın: saklanır, gerekirse geri eklenir.
+            // Profil filtresinin elediği bloklar + boru katmanı istatistiği (teşhis).
             var elenenKatmanlar = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            var profilBekleyenEgri = new List<BoruPoco>();
-            double profilBekleyenUzunluk = 0.0;
-            int profilElenen = 0, katmanElendi = 0, xrefSayisi = 0, blokSayisi = 0, egriSayisi = 0, egriOksuz = 0;
+            var uymayanKatmanlar = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            int profilElenen = 0, profilUymayan = 0, katmanElendi = 0, xrefSayisi = 0, blokSayisi = 0, egriSayisi = 0, egriOksuz = 0;
 
             // --- Profil katman kuralı uygula ---
             string[] aktifKatmanDesenleri = null;
@@ -382,30 +381,57 @@ namespace MetrajPanel.Features.Panel
                         if (ent == null) continue;
                         sonuc.Okunan++;
 
-                        // 1) Kullanıcının katman filtresi (UI'dan gelen) — bilerek seçildi, kesin eleme.
-                        if (katmanAktif && !KatmanFiltresiGecer(ent.Layer, katmanFiltresi))
+                        // 1) Panel katman filtresi (UI) — kullanıcı bilerek açtıysa kesin eleme.
+                        bool katmanGecti = !katmanAktif || KatmanFiltresiGecer(ent.Layer, katmanFiltresi);
+
+                        // 2) Profil kuralı YALNIZCA bloklara (ekipman) uygulanır.
+                        //    Boru/kanal = eğri: kullanıcının seçtiği geometri profille veto edilmez,
+                        //    yoksa "boru hiç çıkmıyor" durumu doğuyor (BORU/PIPE/0 katmanları eleniyordu).
+                        bool profilGecti = !(profil.HasValue && aktifKatmanDesenleri != null
+                                             && aktifKatmanDesenleri.Length > 0
+                                             && !WildcardEslesListe(aktifKatmanDesenleri, ent.Layer));
+
+                        bool egriMi = ent is Curve;
+
+                        if (!egriMi)
                         {
-                            katmanElendi++;
-                            continue;
+                            if (!katmanGecti)
+                            {
+                                katmanElendi++;
+                                sonuc.Atlanan++;
+                                AtlananEkle(atlanan, ent, "panel katman filtresi eledi");
+                                continue;
+                            }
+                            if (!profilGecti)
+                            {
+                                profilElenen++;
+                                string elenenKatman = string.IsNullOrEmpty(ent.Layer) ? "(katmansiz)" : ent.Layer;
+                                int elenenAdet;
+                                elenenKatmanlar.TryGetValue(elenenKatman, out elenenAdet);
+                                elenenKatmanlar[elenenKatman] = elenenAdet + 1;
+                                sonuc.Atlanan++;
+                                AtlananEkle(atlanan, ent, "profil katman kuralı eledi (ekipman bloğu)");
+                                continue;
+                            }
                         }
-
-                        // 2) Profil kuralı: eşleşmeyen katman elenir. Ancak eğri (boru/kanal) ise
-                        //    sessizce sıfır sonuç vermemek için saklanır; hepsi elenirse geri eklenir.
-                        bool profilEledi = profil.HasValue && aktifKatmanDesenleri != null
-                                           && aktifKatmanDesenleri.Length > 0
-                                           && !WildcardEslesListe(aktifKatmanDesenleri, ent.Layer);
-                        if (profilEledi)
+                        else
                         {
-                            profilElenen++;
-                            string elenenKatman = string.IsNullOrEmpty(ent.Layer) ? "(katmansiz)" : ent.Layer;
-                            int elenenAdet;
-                            elenenKatmanlar.TryGetValue(elenenKatman, out elenenAdet);
-                            elenenKatmanlar[elenenKatman] = elenenAdet + 1;
-
-                            Curve elenenEgri = ent as Curve;
-                            if (elenenEgri != null)
-                                profilBekleyenUzunluk += EgriParcalariEkle(elenenEgri, ent.Handle.ToString(), ent.Layer, birim, DnOku(ent.Layer), profilBekleyenEgri);
-                            continue;
+                            if (!katmanGecti)
+                            {
+                                katmanElendi++;
+                                sonuc.Atlanan++;
+                                AtlananEkle(atlanan, ent, "panel katman filtresi eledi (eğri)");
+                                continue;
+                            }
+                            if (!profilGecti)
+                            {
+                                // Bilgi amaçlı: boru yine ölçülür.
+                                profilUymayan++;
+                                string uymayanKatman = string.IsNullOrEmpty(ent.Layer) ? "(katmansiz)" : ent.Layer;
+                                int uymayanAdet;
+                                uymayanKatmanlar.TryGetValue(uymayanKatman, out uymayanAdet);
+                                uymayanKatmanlar[uymayanKatman] = uymayanAdet + 1;
+                            }
                         }
 
                         if (ent is BlockReference br)
@@ -472,44 +498,43 @@ namespace MetrajPanel.Features.Panel
                         if (curve != null)
                         {
                             egriSayisi++;
-                            double toplamL = EgriParcalariEkle(curve, ent.Handle.ToString(), ent.Layer, birim, DnOku(ent.Layer), snapshot.Lineer);
-                            if (toplamL <= 1e-9)
+                            var parcalar = EgriSegmentleri(curve, ent.Handle.ToString(), ent.Layer, birim, DnOku(ent.Layer));
+                            if (parcalar.Count == 0)
                             {
                                 // Ölçülemeyen eğri (desteklenmeyen tip / sıfır uzunluk) — sessizce yutma.
                                 egriOksuz++;
                                 sonuc.Atlanan++;
-                                atlanan.Add(new AtlananNesne { Handle = ent.Handle.ToString(), EntityTipi = ent.GetType().Name, Layer = ent.Layer, Neden = "eğri segmentlere bölünemedi (desteklenmeyen tip veya sıfır uzunluk)" });
+                                AtlananEkle(atlanan, ent, "eğri bölünemedi: " + ent.GetType().Name);
                             }
                             else
                             {
-                                sonuc.ToplamUzunluk += toplamL;
+                                snapshot.Lineer.AddRange(parcalar);
+                                sonuc.ToplamUzunluk += parcalar.Sum(x => x.UzunlukM);
                             }
                             continue;
                         }
 
                         sonuc.Atlanan++;
+                        AtlananEkle(atlanan, ent, "desteklenmeyen nesne tipi");
                     }
                     tr.Commit();
                 }
 
-                // --- Güvenlik ağı + teşhis: profil filtresi boruları sessizce sıfırlamasın ---
-                if (profilBekleyenEgri.Count > 0)
+                // --- Teşhis: hangi filtre neyi eledi, borular neden yok ---
+                if (profilUymayan > 0)
+                {
+                    string uymayanOzet = string.Join(", ", uymayanKatmanlar
+                        .OrderByDescending(k => k.Value).Take(6)
+                        .Select(k => k.Key + " (" + k.Value + ")"));
+                    sonuc.Uyarilar.Add($"Profil ({profil}) desenine uymayan {profilUymayan} boru nesnesi yine de ölçüldü. " +
+                                       $"Katmanlar: {uymayanOzet}. Profil kuralı artık sadece ekipman bloklarına uygulanıyor.");
+                }
+                if (profilElenen > 0)
                 {
                     string elenenOzet = string.Join(", ", elenenKatmanlar
-                        .OrderByDescending(k => k.Value).Take(5)
+                        .OrderByDescending(k => k.Value).Take(6)
                         .Select(k => k.Key + " (" + k.Value + ")"));
-                    if (snapshot.Lineer.Count == 0)
-                    {
-                        // Profil kuralı her şeyi eledi → boru ölçümü kaybolmasın, geri ekle.
-                        snapshot.Lineer.AddRange(profilBekleyenEgri);
-                        sonuc.ToplamUzunluk += profilBekleyenUzunluk;
-                        sonuc.Uyarilar.Add($"Profil katman kuralı TÜM boruları eledi ({profilElenen} nesne: {elenenOzet}). " +
-                                           "Borular yine de ölçüldü — boru katmanı profil desenlerine uymuyor. Profil: " + profil);
-                    }
-                    else
-                    {
-                        sonuc.Uyarilar.Add($"Profil filtresi {elenenKatmanlar.Count} katmanı eledi: {elenenOzet}");
-                    }
+                    sonuc.Uyarilar.Add($"Profil filtresi {profilElenen} ekipman bloğunu eledi. Katmanlar: {elenenOzet}");
                 }
                 if (katmanElendi > 0)
                     sonuc.Uyarilar.Add($"Panel katman filtresi {katmanElendi} nesneyi eledi.");
@@ -918,13 +943,32 @@ namespace MetrajPanel.Features.Panel
                     const int n = 16;
                     for (int i = 0; i < n; i++)
                     {
-                        double t1 = 2.0 * Math.PI * i / n;
-                        double t2 = 2.0 * Math.PI * (i + 1) / n;
+                        double t1 = 2.0 * Math.PI * i / n;                        double t2 = 2.0 * Math.PI * (i + 1) / n;
                         Point3d p1 = circle.Center + new Vector3d(Math.Cos(t1) * circle.Radius, Math.Sin(t1) * circle.Radius, 0);
                         Point3d p2 = circle.Center + new Vector3d(Math.Cos(t2) * circle.Radius, Math.Sin(t2) * circle.Radius, 0);
                         segs.Add(new Segment(new Point2D(p1.X, p1.Y), new Point2D(p2.X, p2.Y)));
                     }
                     return segs;
+                }
+
+                // SPLINE: eğri boyunca örnekleme (uç noktalar arası tek kiriş yerine gerçek uzunluk).
+                if (curve is Spline spline)
+                {
+                    double egriUzunluk = 0.0;
+                    try { egriUzunluk = spline.GetDistanceAtParameter(spline.EndParam); } catch { egriUzunluk = 0.0; }
+                    if (egriUzunluk > 1e-9)
+                    {
+                        int n = Math.Max(2, Math.Min(48, (int)Math.Round(egriUzunluk / 500.0)));
+                        Point3d onceki = spline.StartPoint;
+                        double p0 = spline.StartParam, p1 = spline.EndParam;
+                        for (int i = 1; i <= n; i++)
+                        {
+                            Point3d p = spline.GetPointAtParameter(p0 + (p1 - p0) * i / n);
+                            segs.Add(new Segment(new Point2D(onceki.X, onceki.Y), new Point2D(p.X, p.Y)));
+                            onceki = p;
+                        }
+                        return segs;
+                    }
                 }
 
                 Point3d start = curve.StartPoint;
@@ -950,25 +994,37 @@ namespace MetrajPanel.Features.Panel
                 segs.Add(new Segment(new Point2D(pts[pts.Count - 1].X, pts[pts.Count - 1].Y), new Point2D(pts[0].X, pts[0].Y)));
         }
 
-        /// <summary>
-        /// Bir eğriyi segmentlere bölüp BoruPoco olarak hedef listeye ekler.
-        /// Dönen değer eklenen toplam uzunluk (m); 0 → eğri ölçülemedi.
-        /// </summary>
-        private static double EgriParcalariEkle(Curve curve, string handle, string layer, double birim, int dn, List<BoruPoco> hedef)
+        /// <summary>Atlanan nesne listesine yazar; liste şişmesin diye 300 kayıtla sınırlı.</summary>
+        private static void AtlananEkle(List<AtlananNesne> liste, Entity ent, string neden)
         {
-            if (curve == null || hedef == null) return 0.0;
+            if (liste == null || liste.Count >= 300) return;
+            liste.Add(new AtlananNesne
+            {
+                Handle = ent != null ? ent.Handle.ToString() : "",
+                EntityTipi = ent != null ? ent.GetType().Name : "",
+                Layer = ent != null ? ent.Layer : "",
+                Neden = neden
+            });
+        }
+
+        /// <summary>
+        /// Bir eğriyi segmentlere bölüp BoruPoco listesi döndürür.
+        /// Boş liste → eğri ölçülemedi (desteklenmeyen tip / sıfır uzunluk).
+        /// </summary>
+        private static List<BoruPoco> EgriSegmentleri(Curve curve, string handle, string layer, double birim, int dn)
+        {
+            var sonuc = new List<BoruPoco>();
+            if (curve == null) return sonuc;
             try
             {
                 var segs = SegmentlereBol(curve);
-                if (segs == null || segs.Count == 0) return 0.0;
-                double toplam = 0.0;
+                if (segs == null || segs.Count == 0) return sonuc;
                 for (int i = 0; i < segs.Count; i++)
                 {
                     var s = segs[i];
                     double L = s.Uzunluk * birim;
                     if (L <= 1e-9) continue;
-                    toplam += L;
-                    hedef.Add(new BoruPoco
+                    sonuc.Add(new BoruPoco
                     {
                         Handle = segs.Count == 1 ? handle : handle + "-" + (i + 1),
                         Layer = layer,
@@ -978,12 +1034,27 @@ namespace MetrajPanel.Features.Panel
                         Dn = dn > 0 ? (int?)dn : null
                     });
                 }
-                return toplam;
+                return sonuc;
             }
             catch
             {
-                return 0.0;
+                return sonuc;
             }
+        }
+
+        /// <summary>
+        /// Bir eğriyi segmentlere bölüp BoruPoco olarak hedef listeye ekler.
+        /// Dönen değer eklenen toplam uzunluk (m); 0 → eğri ölçülemedi.
+        /// </summary>
+        private static double EgriParcalariEkle(Curve curve, string handle, string layer, double birim, int dn, List<BoruPoco> hedef)
+        {
+            if (hedef == null) return 0.0;
+            var parcalar = EgriSegmentleri(curve, handle, layer, birim, dn);
+            if (parcalar.Count == 0) return 0.0;
+            hedef.AddRange(parcalar);
+            double toplam = 0.0;
+            for (int i = 0; i < parcalar.Count; i++) toplam += parcalar[i].UzunlukM;
+            return toplam;
         }
 
         private static double HucreBoyutu(OlcumSnapshot snapshot, List<Segment> segler)

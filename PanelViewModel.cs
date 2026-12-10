@@ -374,6 +374,9 @@ namespace MetrajPanel
 
                 MetrajListesiniDoldur(sonuc.Kalemler);
 
+                // Teşhis dosyası: %APPDATA%\MetrajPanel\teshis.txt (her analizde güncellenir).
+                TeshisYaz(belge, sonuc);
+
                 // Disiplin standardı denetimi: metrajı değiştirmez, uyarı listesi üretir.
                 try
                 {
@@ -453,6 +456,73 @@ namespace MetrajPanel
         /// Son analiz üzerinde disiplin standardı denetimini çalıştırır ve raporu açar.
         /// Metraj miktarlarını değiştirmez.
         /// </summary>
+        /// <summary>
+        /// Analiz teşhisini %APPDATA%\MetrajPanel\teshis.txt dosyasına yazar.
+        /// "Hangi katman/tip/filtre boruyu düşürdü" sorusunu metin kopyalatmadan cevaplar.
+        /// </summary>
+        private void TeshisYaz(Document belge, PanelMotorSonuc sonuc)
+        {
+            try
+            {
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine("=== MetrajPanel teshis ===");
+                sb.AppendLine("Zaman     : " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                sb.AppendLine("Cizim     : " + (belge != null ? belge.Name : "?"));
+                var snap = PanelMetrajMotorYeni.LastSnapshot;
+                sb.AppendLine("Birim     : " + (snap != null ? snap.CizimBirimi : "?")
+                              + " | Secim: " + _secilenIdler.Count
+                              + " | Profil: " + (_seciliProfil.HasValue ? _seciliProfil.ToString() : "GEN"));
+                sb.AppendLine("KatmanFltr: " + (KatmanAktif ? KatmanFiltresi : "(kapali)")
+                              + " | BlokFltr: " + (BlokAktif ? BlokFiltresi : "(kapali)"));
+                sb.AppendLine("Sonuc     : kalem " + sonuc.Kalemler.Count
+                              + " | okunan " + sonuc.Okunan
+                              + " | atlanan " + sonuc.Atlanan
+                              + " | toplam uzunluk " + sonuc.ToplamUzunluk.ToString("0.###", CultureInfo.InvariantCulture) + " m");
+                if (snap != null)
+                {
+                    sb.AppendLine("Snapshot  : lineer bolum " + snap.Lineer.Count + " | blok " + snap.Nokta.Count);
+                    if (snap.Lineer.Count > 0)
+                    {
+                        sb.AppendLine("-- Lineer katman dagilimi --");
+                        foreach (var g in snap.Lineer.GroupBy(l => l.Layer ?? "(katmansiz)")
+                                                   .OrderByDescending(g => g.Sum(x => x.UzunlukM)).Take(15))
+                            sb.AppendLine("   " + g.Key + " : " + g.Count() + " bolum, "
+                                          + g.Sum(x => x.UzunlukM).ToString("0.###", CultureInfo.InvariantCulture) + " m");
+                    }
+                    if (snap.Nokta.Count > 0)
+                    {
+                        sb.AppendLine("-- Blok katman dagilimi --");
+                        foreach (var g in snap.Nokta.GroupBy(b => new { b.Layer, b.BlokAdi })
+                                                    .OrderByDescending(g => g.Count()).Take(15))
+                            sb.AppendLine("   " + (g.Key.Layer ?? "(katmansiz)") + " | " + g.Key.BlokAdi + " : " + g.Count() + " adet");
+                    }
+                }
+                sb.AppendLine("-- Uyarilar --");
+                foreach (var u in sonuc.Uyarilar) sb.AppendLine("   " + u);
+                if (snap != null && snap.Atlananlar != null && snap.Atlananlar.Count > 0)
+                {
+                    sb.AppendLine("-- Atlanan nesneler (neden / tip / katman) --");
+                    foreach (var g in snap.Atlananlar.GroupBy(a => a.Neden ?? "?")
+                                                     .OrderByDescending(g => g.Count()).Take(15))
+                    {
+                        var tipler = string.Join(",", g.Select(a => a.EntityTipi).Distinct().Take(6).ToArray());
+                        var katlar = string.Join(",", g.Select(a => a.Layer).Distinct().Take(6).ToArray());
+                        sb.AppendLine("   " + g.Count() + "x | " + g.Key + " | tip: " + tipler + " | katman: " + katlar);
+                    }
+                }
+
+                string klasor = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MetrajPanel");
+                Directory.CreateDirectory(klasor);
+                string yol = Path.Combine(klasor, "teshis.txt");
+                File.WriteAllText(yol, sb.ToString(), System.Text.Encoding.UTF8);
+                Log("Teşhis dosyası yazıldı: " + yol);
+            }
+            catch (System.Exception ex)
+            {
+                Log("Teşhis dosyası yazılamadı: " + ex.Message);
+            }
+        }
+
         public void DenetimCalistir()
         {
             var snap = PanelMetrajMotorYeni.LastSnapshot;
