@@ -108,6 +108,12 @@ namespace MetrajPanel
             vm.DenetimCalistir();
         }
 
+        private void BtnTeshisKopyala_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm != null) vm.TeshisKopyala();
+        }
+
         private void BtnCakisma_Click(object sender, RoutedEventArgs e)
         {
             var vm = DataContext as PanelViewModel;

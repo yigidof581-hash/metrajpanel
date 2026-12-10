@@ -24,6 +24,13 @@ namespace MetrajPanel.Features.Panel
         /// <summary>Son çalıştırmanın katalogu (Excel aktarımı için).</summary>
         public static List<KatalogMalzeme> LastKatalog { get; private set; } = new List<KatalogMalzeme>();
 
+        /// <summary>Teşhis: son analizde karşılaşılan eğri tipleri ve adetleri.</summary>
+        public static Dictionary<string, int> SonEgriTipleri { get; private set; } = new Dictionary<string, int>();
+        /// <summary>Teşhis: boru katmanı | segment | metre | katmandan okunan DN.</summary>
+        public static List<string> SonKatmanDnOzeti { get; private set; } = new List<string>();
+        /// <summary>Teşhis: ölçü gibi görünen ama DN çıkmayan yazılar.</summary>
+        public static List<string> SonSupheliMetinler { get; private set; } = new List<string>();
+
         /// <summary>Son "Lejant Oku" sonucu (Excel Lejant sayfası için).</summary>
         public static List<LejantSatiri> LastLejant { get; set; } = new List<LejantSatiri>();
 
@@ -332,6 +339,7 @@ namespace MetrajPanel.Features.Panel
             var elenenKatmanlar = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var uymayanKatmanlar = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             int profilElenen = 0, profilUymayan = 0, katmanElendi = 0, xrefSayisi = 0, blokSayisi = 0, egriSayisi = 0, egriOksuz = 0;
+            var sonEgriTipleri = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
             // --- Profil katman kuralı uygula ---
             string[] aktifKatmanDesenleri = null;
@@ -498,6 +506,10 @@ namespace MetrajPanel.Features.Panel
                         if (curve != null)
                         {
                             egriSayisi++;
+                            string egriTipi = ent.GetType().Name;
+                            int tipAdet;
+                            sonEgriTipleri.TryGetValue(egriTipi, out tipAdet);
+                            sonEgriTipleri[egriTipi] = tipAdet + 1;
                             var parcalar = EgriSegmentleri(curve, ent.Handle.ToString(), ent.Layer, birim, DnOku(ent.Layer));
                             if (parcalar.Count == 0)
                             {
@@ -654,6 +666,21 @@ namespace MetrajPanel.Features.Panel
 
                 snapshot.Metinler = metinler;
                 snapshot.Atlananlar = atlanan;
+
+                // --- Teşhis verisi: buton "Teşhis Kopyala" bunu panoya yazar ---
+                SonEgriTipleri = sonEgriTipleri;
+                SonKatmanDnOzeti = snapshot.Lineer
+                    .GroupBy(b => string.IsNullOrEmpty(b.Layer) ? "(katmansiz)" : b.Layer)
+                    .Select(g =>
+                    {
+                        int dnKat = DnOku(g.Key);
+                        return g.Key + " | segment " + g.Count() + " | "
+                               + g.Sum(x => x.UzunlukM).ToString("0.###", CultureInfo.InvariantCulture) + " m | katman DN: "
+                               + (dnKat > 0 ? dnKat.ToString(CultureInfo.InvariantCulture) : "-");
+                    })
+                    .ToList();
+                try { SonSupheliMetinler = OcDnCikar.SupheliMetinler(metinler, 12); }
+                catch { SonSupheliMetinler = new List<string>(); }
                 if (blokTekrari > 0)
                     sonuc.Uyarilar.Add(blokTekrari + " blok aynı konumda birden çok kez çizilmiş — tek sayıldı (üst üste kopya).");
                 snapshot.CikarmaSuresiMs = (int)sw.ElapsedMilliseconds;

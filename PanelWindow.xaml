@@ -177,6 +177,8 @@
                 <Button Content="Nesne/Alan Seç" Click="BtnDwgSec_Click" Style="{StaticResource PrimaryButtonStyle}"
                         ToolTip="Nesne seç veya W/C ile alan seç — Analiz Et sadece seçili alandaki nesneleri ve boruları ölçer"/>
                 <Button Content="Analiz Et" Click="BtnAnalizEt_Click" Style="{StaticResource PrimaryButtonStyle}"/>
+                <Button Content="Teşhis Kopyala" Click="BtnTeshisKopyala_Click" Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Analiz sonrası teşhis metnini panoya ve %APPDATA%\MetrajPanel\teshis.txt dosyasına yazar"/>
                 <TextBlock Text="Standart:" VerticalAlignment="Center" Margin="10,0,4,0" Foreground="#274766" FontWeight="SemiBold"/>
                 <TextBlock x:Name="lblStandart" Text="—" VerticalAlignment="Center" Margin="0,0,8,4"
                            Foreground="#376FB8" FontWeight="SemiBold"/>

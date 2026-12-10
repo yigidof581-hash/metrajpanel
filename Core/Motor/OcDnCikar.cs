@@ -11,6 +11,9 @@ namespace MetrajPanel.Core.Motor
     /// </summary>
     public static class OcDnCikar
     {
+        /// <summary>Son DnAta çağrısının atama dökümü (teşhis butonu için).</summary>
+        public static List<string> SonAtamaTeshisi { get; private set; } = new List<string>();
+
         // Sıra önemli: "DN65" önce, sonra "Ø50", en son "50 mm".
         private static readonly Regex[] _desenler =
         {
@@ -287,17 +290,21 @@ namespace MetrajPanel.Core.Motor
             if (metinler == null || metinler.Count == 0)
                 return (borular, 0);
 
-            // Metinleri bir kez ayrıştır: (konum, dn)
-            var adaylar = new List<(Point2D Konum, int Dn)>();
+            // Metinleri bir kez ayrıştır: (konum, dn, ham metin)
+            var adaylar = new List<(Point2D Konum, int Dn, string Metin)>();
+            SonAtamaTeshisi = new List<string>();
             foreach (var m in metinler)
             {
                 var dn = MetindenDn(m.Metin);
                 if (dn.HasValue)
-                    adaylar.Add((m.Konum, dn.Value));
+                    adaylar.Add((m.Konum, dn.Value, m.Metin));
             }
 
             if (adaylar.Count == 0)
+            {
+                SonAtamaTeshisi.Add("DN yazisi bulunamadi: ayrıştırılan 0 / toplam yazı " + metinler.Count);
                 return (borular, 0);
+            }
 
             var sonuc = new List<BoruPoco>(borular.Count);
 
@@ -320,7 +327,10 @@ namespace MetrajPanel.Core.Motor
             }
 
             if (gruplar.Count == 0)
+            {
+                SonAtamaTeshisi.Add("Atanacak boru hatti yok (DN yazisi var, boru yok).");
                 return (borular, 0);
+            }
 
             // Her hattın toplam uzunluğu (çizim birimi).
             var hatUzunluk = new Dictionary<string, double>();
@@ -335,7 +345,7 @@ namespace MetrajPanel.Core.Motor
             // HER ETİKETİ EN YAKIN HATTA ATA: kullanıcı isteği — "boruya yakın
             // olan yazı" geçerli. Bir yazı iki boruya birden yazılmaz.
             var etiketler = new Dictionary<string, List<(double S, int Dn)>>();
-            foreach (var (konum, dn) in adaylar)
+            foreach (var (konum, dn, hamMetin) in adaylar)
             {
                 string enIyiHandle = null;
                 double enIyiMesafe = toleransM;
@@ -371,6 +381,12 @@ namespace MetrajPanel.Core.Motor
                         etiketler[enIyiHandle] = l;
                     }
                     l.Add((enIyiS, dn));
+                    SonAtamaTeshisi.Add("\"" + hamMetin + "\" -> DN" + dn + " | hat " + enIyiHandle
+                                        + " | mesafe " + enIyiMesafe.ToString("0.##", CultureInfo.InvariantCulture));
+                }
+                else
+                {
+                    SonAtamaTeshisi.Add("\"" + hamMetin + "\" -> DN" + dn + " | ATANMADI (yakinda boru bulunamadi)");
                 }
             }
 
