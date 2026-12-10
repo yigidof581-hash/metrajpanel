@@ -613,7 +613,7 @@ namespace MetrajPanel.Features.Panel
 
                 try
                 {
-                    snapshot.Lineer = CiftBoruTemizle(snapshot.Lineer);
+                    snapshot.Lineer = CiftBoruTemizle(snapshot.Lineer, aktifKatmanDesenleri);
                 }
                 catch (Exception ex)
                 {
@@ -1118,29 +1118,105 @@ namespace MetrajPanel.Features.Panel
             return ex.GetType().Name + ": " + ex.Message + yer;
         }
 
-        private static List<BoruPoco> CiftBoruTemizle(List<BoruPoco> borular)
+        /// <summary>
+        /// Üst üste binen / aynı doğruda örtüşen boru segmentlerini tek sayar.
+        /// Çakışma varsa öncelik: proje katmanı > DN'li > daha uzun > handle sırası.
+        /// projeKatmanDesenleri null isekatman farkı gözetilmez (eski davranış).
+        /// </summary>
+        private static List<BoruPoco> CiftBoruTemizle(List<BoruPoco> borular, string[] projeKatmanDesenleri = null)
         {
             if (borular == null || borular.Count == 0)
                 return new List<BoruPoco>();
 
-            var benzersiz = new List<BoruPoco>();
-            foreach (var boru in borular)
+            bool projeKatmaninda(string layer)
             {
-                bool mevcut = false;
-                foreach (var b in benzersiz)
+                if (projeKatmanDesenleri == null || projeKatmanDesenleri.Length == 0) return true;
+                return projeKatmanDesenleri.Any(d => WildcardEsles(d, layer));
+            }
+
+            int oncelik(BoruPoco b)
+            {
+                int p = 0;
+                if (projeKatmaninda(b.Layer)) p += 1000;
+                if (b.Dn.HasValue && b.Dn.Value > 0) p += 100;
+                p += (int)(b.UzunlukM * 1000.0); // mm hassasiyetinde uzunluk
+                return p;
+            }
+
+            var sonuc = new List<BoruPoco>();
+            var atilan = new HashSet<int>();
+
+            for (int i = 0; i < borular.Count; i++)
+            {
+                if (atilan.Contains(i)) continue;
+                var bi = borular[i];
+                atilan.Add(i);
+
+                int enIyiOncelik = oncelik(bi);
+                BoruPoco kazanan = bi;
+
+                for (int j = i + 1; j < borular.Count; j++)
                 {
-                    if ((boru.Baslangic.Distance(b.Baslangic) < 0.001 &&
-                         boru.Bitis.Distance(b.Bitis) < 0.001) ||
-                        (boru.Baslangic.Distance(b.Bitis) < 0.001 &&
-                         boru.Bitis.Distance(b.Baslangic) < 0.001))
+                    if (atilan.Contains(j)) continue;
+                    var bj = borular[j];
+
+                    if (!Cakisiyor(bi, bj)) continue;
+
+                    int pj = oncelik(bj);
+                    if (pj > enIyiOncelik)
                     {
-                        mevcut = true;
-                        break;
+                        enIyiOncelik = pj;
+                        kazanan = bj;
+                        atilan.Add(j);
+                    }
+                    else
+                    {
+                        atilan.Add(j);
                     }
                 }
-                if (!mevcut) benzersiz.Add(boru);
+
+                sonuc.Add(kazanan);
             }
-            return benzersiz;
+
+            return sonuc;
+        }
+
+        private static bool Cakisiyor(BoruPoco a, BoruPoco b)
+        {
+            const double tol = 0.001; // 1 mm
+            if (!NoktaDogruUzerinde(b.Baslangic, a.Baslangic, a.Bitis, tol)) return false;
+            if (!NoktaDogruUzerinde(b.Bitis, a.Baslangic, a.Bitis, tol)) return false;
+
+            double ta1 = Parametre(a.Baslangic, a.Baslangic, a.Bitis);
+            double ta2 = Parametre(a.Bitis, a.Baslangic, a.Bitis);
+            double tb1 = Parametre(b.Baslangic, a.Baslangic, a.Bitis);
+            double tb2 = Parametre(b.Bitis, a.Baslangic, a.Bitis);
+
+            double min1 = Math.Min(ta1, ta2), max1 = Math.Max(ta1, ta2);
+            double min2 = Math.Min(tb1, tb2), max2 = Math.Max(tb1, tb2);
+
+            return Math.Max(min1, min2) <= Math.Min(max1, max2) + tol;
+        }
+
+        private static bool NoktaDogruUzerinde(Point2D p, Point2D bas, Point2D bit, double tol)
+        {
+            double dx = bit.X - bas.X;
+            double dy = bit.Y - bas.Y;
+            double len2 = dx * dx + dy * dy;
+            if (len2 < 1e-12) return p.Distance(bas) < tol;
+            double t = ((p.X - bas.X) * dx + (p.Y - bas.Y) * dy) / len2;
+            double px = bas.X + t * dx;
+            double py = bas.Y + t * dy;
+            return p.Distance(new Point2D(px, py)) < tol;
+        }
+
+        private static double Parametre(Point2D p, Point2D bas, Point2D bit)
+        {
+            double dx = bit.X - bas.X;
+            double dy = bit.Y - bas.Y;
+            double len2 = dx * dx + dy * dy;
+            if (len2 < 1e-12) return 0;
+            return ((p.X - bas.X) * dx + (p.Y - bas.Y) * dy) / len2;
         }
 
         private static bool KatmanFiltresiGecer(string layer, string filtre)
