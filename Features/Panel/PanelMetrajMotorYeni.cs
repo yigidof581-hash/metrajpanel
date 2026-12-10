@@ -328,6 +328,11 @@ namespace MetrajPanel.Features.Panel
             // Aynı blok adı + aynı konum = üst üste çizilmiş kopya → tek sayılır.
             var gorulenBlokKonumlari = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             int blokTekrari = 0;
+            // Profil filtresinin elediği eğriler sessizce kaybolmasın: saklanır, gerekirse geri eklenir.
+            var elenenKatmanlar = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var profilBekleyenEgri = new List<BoruPoco>();
+            double profilBekleyenUzunluk = 0.0;
+            int profilElenen = 0, katmanElendi = 0, xrefSayisi = 0, blokSayisi = 0, egriSayisi = 0, egriOksuz = 0;
 
             // --- Profil katman kuralı uygula ---
             string[] aktifKatmanDesenleri = null;
@@ -377,26 +382,31 @@ namespace MetrajPanel.Features.Panel
                         if (ent == null) continue;
                         sonuc.Okunan++;
 
-                        // 1) Kullanıcının katman filtresi (UI'dan gelen)
-                        bool katmanUyrugu1 = true;
+                        // 1) Kullanıcının katman filtresi (UI'dan gelen) — bilerek seçildi, kesin eleme.
                         if (katmanAktif && !KatmanFiltresiGecer(ent.Layer, katmanFiltresi))
-                            katmanUyrugu1 = false;
-
-                        // 2) Profil kuralı: profil verildiyse sadece profilin katmanları
-                        bool katmanUyrugu2 = true;
-                        if (profil.HasValue && aktifKatmanDesenleri != null)
                         {
-                            // GEN dışı profillere göre: sadece izin verilen desenlere uyanlar
-                            if (aktifKatmanDesenleri.Length > 0 &&
-                                !WildcardEslesListe(aktifKatmanDesenleri, ent.Layer))
-                            {
-                                katmanUyrugu2 = false;
-                            }
+                            katmanElendi++;
+                            continue;
                         }
 
-                        // Her iki kuralı da geçmesi gerekir.
-                        // Profil belirtilmemişse kural 2 (GEN) etkisiz, kural 1 aktif.
-                        if (!katmanUyrugu1 || !katmanUyrugu2) continue;
+                        // 2) Profil kuralı: eşleşmeyen katman elenir. Ancak eğri (boru/kanal) ise
+                        //    sessizce sıfır sonuç vermemek için saklanır; hepsi elenirse geri eklenir.
+                        bool profilEledi = profil.HasValue && aktifKatmanDesenleri != null
+                                           && aktifKatmanDesenleri.Length > 0
+                                           && !WildcardEslesListe(aktifKatmanDesenleri, ent.Layer);
+                        if (profilEledi)
+                        {
+                            profilElenen++;
+                            string elenenKatman = string.IsNullOrEmpty(ent.Layer) ? "(katmansiz)" : ent.Layer;
+                            int elenenAdet;
+                            elenenKatmanlar.TryGetValue(elenenKatman, out elenenAdet);
+                            elenenKatmanlar[elenenKatman] = elenenAdet + 1;
+
+                            Curve elenenEgri = ent as Curve;
+                            if (elenenEgri != null)
+                                profilBekleyenUzunluk += EgriParcalariEkle(elenenEgri, ent.Handle.ToString(), ent.Layer, birim, DnOku(ent.Layer), profilBekleyenEgri);
+                            continue;
+                        }
 
                         if (ent is BlockReference br)
                         {
@@ -405,6 +415,15 @@ namespace MetrajPanel.Features.Panel
                             string ad = rec != null ? rec.Name : "";
                             if (blokAktif && !BlokFiltresiGecer(ad, blokFiltresi))
                                 continue;
+
+                            // Dış referans (xref): içeriği taranmıyor — ekipman sayılmaz, raporlanır.
+                            if (rec != null && rec.IsFromExternalReference)
+                            {
+                                xrefSayisi++;
+                                atlanan.Add(new AtlananNesne { Handle = ent.Handle.ToString(), EntityTipi = "Xref", Layer = ent.Layer, Neden = "dış referans (xref) içeriği ölçülmedi: " + ad });
+                                sonuc.Atlanan++;
+                                continue;
+                            }
 
                             // Görünmeyen katman (kapalı/dondurulmuş): ekranda gözükmez, sayılmaz.
                             if (KatmanGorunurDegil(tr, belge.Database, ent.Layer))
@@ -433,6 +452,7 @@ namespace MetrajPanel.Features.Panel
                                 Handle = br.Handle.ToString(), Layer = ent.Layer, BlokAdi = ad,
                                 Konum = new Point2D(br.Position.X, br.Position.Y)
                             });
+                            blokSayisi++;
                             continue;
                         }
 
@@ -451,31 +471,19 @@ namespace MetrajPanel.Features.Panel
                         Curve curve = ent as Curve;
                         if (curve != null)
                         {
-                            try
+                            egriSayisi++;
+                            double toplamL = EgriParcalariEkle(curve, ent.Handle.ToString(), ent.Layer, birim, DnOku(ent.Layer), snapshot.Lineer);
+                            if (toplamL <= 1e-9)
                             {
-                                var segs = SegmentlereBol(curve);
-                                if (segs.Count == 0) { sonuc.Atlanan++; continue; }
-                                int dn = DnOku(ent.Layer);
-                                double toplamL = 0.0;
-                                for (int i = 0; i < segs.Count; i++)
-                                {
-                                    var s = segs[i];
-                                    double L = s.Uzunluk * birim;
-                                    if (L <= 1e-9) continue;
-                                    toplamL += L;
-                                    snapshot.Lineer.Add(new BoruPoco
-                                    {
-                                        Handle = segs.Count == 1 ? ent.Handle.ToString() : $"{ent.Handle}-{i + 1}",
-                                        Layer = ent.Layer,
-                                        Baslangic = s.Baslangic,
-                                        Bitis = s.Bitis,
-                                        UzunlukM = L,
-                                        Dn = dn > 0 ? (int?)dn : null
-                                    });
-                                }
+                                // Ölçülemeyen eğri (desteklenmeyen tip / sıfır uzunluk) — sessizce yutma.
+                                egriOksuz++;
+                                sonuc.Atlanan++;
+                                atlanan.Add(new AtlananNesne { Handle = ent.Handle.ToString(), EntityTipi = ent.GetType().Name, Layer = ent.Layer, Neden = "eğri segmentlere bölünemedi (desteklenmeyen tip veya sıfır uzunluk)" });
+                            }
+                            else
+                            {
                                 sonuc.ToplamUzunluk += toplamL;
                             }
-                            catch { sonuc.Atlanan++; }
                             continue;
                         }
 
@@ -483,6 +491,32 @@ namespace MetrajPanel.Features.Panel
                     }
                     tr.Commit();
                 }
+
+                // --- Güvenlik ağı + teşhis: profil filtresi boruları sessizce sıfırlamasın ---
+                if (profilBekleyenEgri.Count > 0)
+                {
+                    string elenenOzet = string.Join(", ", elenenKatmanlar
+                        .OrderByDescending(k => k.Value).Take(5)
+                        .Select(k => k.Key + " (" + k.Value + ")"));
+                    if (snapshot.Lineer.Count == 0)
+                    {
+                        // Profil kuralı her şeyi eledi → boru ölçümü kaybolmasın, geri ekle.
+                        snapshot.Lineer.AddRange(profilBekleyenEgri);
+                        sonuc.ToplamUzunluk += profilBekleyenUzunluk;
+                        sonuc.Uyarilar.Add($"Profil katman kuralı TÜM boruları eledi ({profilElenen} nesne: {elenenOzet}). " +
+                                           "Borular yine de ölçüldü — boru katmanı profil desenlerine uymuyor. Profil: " + profil);
+                    }
+                    else
+                    {
+                        sonuc.Uyarilar.Add($"Profil filtresi {elenenKatmanlar.Count} katmanı eledi: {elenenOzet}");
+                    }
+                }
+                if (katmanElendi > 0)
+                    sonuc.Uyarilar.Add($"Panel katman filtresi {katmanElendi} nesneyi eledi.");
+                if (xrefSayisi > 0)
+                    sonuc.Uyarilar.Add($"{xrefSayisi} dış referans (xref) bulundu — içindeki çizim ölçülmedi; borular xref içindeyse 'Xref Bind' yapıp tekrar deneyin.");
+                sonuc.Uyarilar.Add($"Teşhis: blok {blokSayisi} | xref {xrefSayisi} | eğri {egriSayisi} " +
+                                   $"(ölçülen {egriSayisi - egriOksuz}, ölçülemeyen {egriOksuz}) | lineer bölüm {snapshot.Lineer.Count}");
 
                 // DN / B.M.K yazıları SEÇİMLE geldiği için (kullanıcı yazıyı borunun
                 // yanına seçer) atama sınırsız yarıçapla EN YAKIN boruya yapılır;
@@ -836,6 +870,31 @@ namespace MetrajPanel.Features.Panel
                     return segs;
                 }
 
+                // 3B / eski tip polilyenler (POLYLINE2D, POLYLINE3D) — eskiden sessizce atlanıyordu.
+                if (curve is Polyline2d p2d)
+                {
+                    var pts = new List<Point3d>();
+                    foreach (ObjectId vid in p2d)
+                    {
+                        var v = vid.GetObject(OpenMode.ForRead) as Vertex2d;
+                        if (v != null) pts.Add(v.Position);
+                    }
+                    NoktalardanSegment(segs, pts, p2d.Closed);
+                    return segs;
+                }
+
+                if (curve is Polyline3d p3d)
+                {
+                    var pts = new List<Point3d>();
+                    foreach (ObjectId vid in p3d)
+                    {
+                        var v = vid.GetObject(OpenMode.ForRead) as PolylineVertex3d;
+                        if (v != null) pts.Add(v.Position);
+                    }
+                    NoktalardanSegment(segs, pts, p3d.Closed);
+                    return segs;
+                }
+
                 if (curve is Arc arc)
                 {
                     double span = (arc.EndAngle - arc.StartAngle) % (2.0 * Math.PI);
@@ -877,6 +936,54 @@ namespace MetrajPanel.Features.Panel
                 // Ölçülemez eğri/curve — atla.
             }
             return segs;
+        }
+
+        /// <summary>
+        /// Nokta listesinden ardışık segmentler üretir (POLYLINE2D/3D için).
+        /// </summary>
+        private static void NoktalardanSegment(List<Segment> segs, List<Point3d> pts, bool kapali)
+        {
+            if (pts == null || pts.Count < 2) return;
+            for (int i = 0; i < pts.Count - 1; i++)
+                segs.Add(new Segment(new Point2D(pts[i].X, pts[i].Y), new Point2D(pts[i + 1].X, pts[i + 1].Y)));
+            if (kapali && pts.Count > 2)
+                segs.Add(new Segment(new Point2D(pts[pts.Count - 1].X, pts[pts.Count - 1].Y), new Point2D(pts[0].X, pts[0].Y)));
+        }
+
+        /// <summary>
+        /// Bir eğriyi segmentlere bölüp BoruPoco olarak hedef listeye ekler.
+        /// Dönen değer eklenen toplam uzunluk (m); 0 → eğri ölçülemedi.
+        /// </summary>
+        private static double EgriParcalariEkle(Curve curve, string handle, string layer, double birim, int dn, List<BoruPoco> hedef)
+        {
+            if (curve == null || hedef == null) return 0.0;
+            try
+            {
+                var segs = SegmentlereBol(curve);
+                if (segs == null || segs.Count == 0) return 0.0;
+                double toplam = 0.0;
+                for (int i = 0; i < segs.Count; i++)
+                {
+                    var s = segs[i];
+                    double L = s.Uzunluk * birim;
+                    if (L <= 1e-9) continue;
+                    toplam += L;
+                    hedef.Add(new BoruPoco
+                    {
+                        Handle = segs.Count == 1 ? handle : handle + "-" + (i + 1),
+                        Layer = layer,
+                        Baslangic = s.Baslangic,
+                        Bitis = s.Bitis,
+                        UzunlukM = L,
+                        Dn = dn > 0 ? (int?)dn : null
+                    });
+                }
+                return toplam;
+            }
+            catch
+            {
+                return 0.0;
+            }
         }
 
         private static double HucreBoyutu(OlcumSnapshot snapshot, List<Segment> segler)
