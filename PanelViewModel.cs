@@ -899,6 +899,13 @@ namespace MetrajPanel
             {
                 DurumMetni = "BOM hesaplanıyor...";
                 Log("BOM başlatıldı: " + snap.Nokta.Count + " blok.");
+                // Teşhis: her blok tek satır — ekranda 4 görünüp 8 sayılması buradan anlaşılır.
+                foreach (var b in snap.Nokta)
+                    Log("  blok: " + b.Handle + " | " + b.Layer + " | " + b.BlokAdi);
+                if (snap.Uyarilar != null)
+                    foreach (var u in snap.Uyarilar)
+                        if (u.ToLowerInvariant().Contains("tüm çizim") || u.ToLowerInvariant().Contains("tum cizim"))
+                            Log("UYARI: " + u);
 
                 var katalog = PanelMetrajMotorYeni.KutuphaneKatalogu(_seciliProfil);
                 if (katalog == null || katalog.Count == 0)

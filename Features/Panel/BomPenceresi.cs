@@ -121,6 +121,7 @@ namespace MetrajPanel
             };
             SatirStili();
             KolonEkle("Blok", "BlokAdi", 150);
+            KolonEkle("Katman", "Katman", 130);
             KolonEkle("DN", "DnMm", 60);
             KolonEkle("Malzeme Kodu", "MalzemeKodu", 110);
             KolonEkle("Malzeme Adı", "MalzemeAdi", 300);

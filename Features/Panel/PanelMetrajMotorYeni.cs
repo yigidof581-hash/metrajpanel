@@ -324,6 +324,10 @@ namespace MetrajPanel.Features.Panel
             var metinler = new List<MetinPoco>();
             // Blok tanımı sabit nitelikleri blok adına göre bir kez okunur.
             var sabitNitelikOnbellek = new Dictionary<string, List<(Point3d Konum, string Metin)>>();
+            var atlanan = new List<AtlananNesne>();
+            // Aynı blok adı + aynı konum = üst üste çizilmiş kopya → tek sayılır.
+            var gorulenBlokKonumlari = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int blokTekrari = 0;
 
             // --- Profil katman kuralı uygula ---
             string[] aktifKatmanDesenleri = null;
@@ -355,6 +359,13 @@ namespace MetrajPanel.Features.Panel
 
                     var idSet = seciliIdler != null ? new HashSet<ObjectId>(seciliIdler) : null;
                     IEnumerable<ObjectId> islenecekIdler = idSet != null && idSet.Count > 0 ? idSet : ms.Cast<ObjectId>();
+                    if (idSet == null || idSet.Count == 0)
+                    {
+                        // Seçim yoksa tüm ModelSpace taranır — BOM/metraj ekranda görünenden fazla sayabilir.
+                        string uyari = "UYARI: seçim boş — tüm çizim (ModelSpace) taranıyor; ekranda görünenden fazla blok sayılabilir.";
+                        sonuc.Uyarilar.Add(uyari);
+                        snapshot.Uyarilar.Add(uyari);
+                    }
 
                     // DN / B.M.K yazıları SADECE SEÇİM alanından toplanır:
                     // kullanıcı DN/B.M.K yazılarını da seçer; tüm model taranmaz (hızlı).
@@ -394,6 +405,24 @@ namespace MetrajPanel.Features.Panel
                             string ad = rec != null ? rec.Name : "";
                             if (blokAktif && !BlokFiltresiGecer(ad, blokFiltresi))
                                 continue;
+
+                            // Görünmeyen katman (kapalı/dondurulmuş): ekranda gözükmez, sayılmaz.
+                            if (KatmanGorunurDegil(tr, belge.Database, ent.Layer))
+                            {
+                                atlanan.Add(new AtlananNesne { Handle = ent.Handle.ToString(), EntityTipi = "BlockReference", Layer = ent.Layer, Neden = "katman kapalı veya dondurulmuş — görünmüyor" });
+                                sonuc.Atlanan++;
+                                continue;
+                            }
+
+                            // Aynı ad + aynı konum: üst üste çizilmiş kopya — bir kez say.
+                            string konumAnahtar = ad + "@" + Math.Round(br.Position.X, 3) + "," + Math.Round(br.Position.Y, 3);
+                            if (!gorulenBlokKonumlari.Add(konumAnahtar))
+                            {
+                                blokTekrari++;
+                                atlanan.Add(new AtlananNesne { Handle = ent.Handle.ToString(), EntityTipi = "BlockReference", Layer = ent.Layer, Neden = "aynı blok aynı konumda çok kez çizilmiş — tek sayıldı: " + ad });
+                                sonuc.Atlanan++;
+                                continue;
+                            }
 
                             // (ATTRIB metinleri MetinleriTopla ile tüm modelden toplandı)
 
@@ -565,7 +594,9 @@ namespace MetrajPanel.Features.Panel
                 }
 
                 snapshot.Metinler = metinler;
-                snapshot.Atlananlar = new List<AtlananNesne>();
+                snapshot.Atlananlar = atlanan;
+                if (blokTekrari > 0)
+                    sonuc.Uyarilar.Add(blokTekrari + " blok aynı konumda birden çok kez çizilmiş — tek sayıldı (üst üste kopya).");
                 snapshot.CikarmaSuresiMs = (int)sw.ElapsedMilliseconds;
                 LastSnapshot = snapshot;
                 LastKatalog = katalog == null ? new List<KatalogMalzeme>() : katalog.Select(m => new KatalogMalzeme
@@ -913,6 +944,20 @@ namespace MetrajPanel.Features.Panel
             var desenler = filtre.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToArray();
             if (desenler.Length == 0) return true;
             return desenler.Any(d => WildcardEsles(d, layer));
+        }
+
+        /// <summary>Katman kapalı (off) veya dondurulmuş (frozen) ise true — ekranda görünmez, blok sayılmaz. Kilitli katman görünür sayılır.</summary>
+        private static bool KatmanGorunurDegil(Transaction tr, Database db, string layer)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(layer)) return false;
+                var lt = tr.GetObject(db.LayerTableId, OpenMode.ForRead) as LayerTable;
+                if (lt == null || !lt.Has(layer)) return false;
+                var ltr = tr.GetObject(lt[layer], OpenMode.ForRead) as LayerTableRecord;
+                return ltr != null && (ltr.IsOff || ltr.IsFrozen);
+            }
+            catch { return false; }
         }
 
         private static bool BlokFiltresiGecer(string blokAdi, string filtre)

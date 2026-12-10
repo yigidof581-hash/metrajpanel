@@ -11,6 +11,8 @@ namespace MetrajPanel.Core.Motor
     public sealed class BomSatiri
     {
         public string BlokAdi { get; set; } = string.Empty;
+        /// <summary>Bloğun bulunduğu katman — aynı blok adı farklı katmanlarda ayrı satır olarak görünür.</summary>
+        public string Katman { get; set; } = string.Empty;
         public int? DnMm { get; set; }
         public string MalzemeKodu { get; set; } = string.Empty;
         public string MalzemeAdi { get; set; } = string.Empty;
@@ -163,14 +165,16 @@ namespace MetrajPanel.Core.Motor
 
             var gruplar = bloklar
                 .Where(b => b != null && !string.IsNullOrWhiteSpace(b.BlokAdi))
-                .GroupBy(b => new { Ad = b.BlokAdi.Trim(), Dn = b.Dn ?? AdDanDnCikar(b.BlokAdi) })
+                .GroupBy(b => new { Ad = b.BlokAdi.Trim(), Dn = b.Dn ?? AdDanDnCikar(b.BlokAdi), Katman = b.Layer ?? "" })
                 .OrderBy(g => g.Key.Ad, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(g => g.Key.Dn ?? 0);
+                .ThenBy(g => g.Key.Dn ?? 0)
+                .ThenBy(g => g.Key.Katman, StringComparer.OrdinalIgnoreCase);
 
             foreach (var g in gruplar)
             {
                 string ad = g.Key.Ad;
                 int? dn = g.Key.Dn;
+                string katman = g.Key.Katman;
 
                 var adaylar = uygunKatalog
                     .Where(k => BlokDesenleri(k).Any(d => DesenEslesir(d, ad)))
@@ -212,6 +216,7 @@ namespace MetrajPanel.Core.Motor
                 sonuc.Add(new BomSatiri
                 {
                     BlokAdi = ad,
+                    Katman = katman,
                     DnMm = dn,
                     MalzemeKodu = secilen?.Kod ?? "",
                     MalzemeAdi = secilen?.Ad ?? "",
