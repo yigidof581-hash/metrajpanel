@@ -23,18 +23,11 @@ namespace MetrajPanel
         // Aynı anda tek panel penceresi açık kalsın.
         private static Window _panelPencere;
 
-        // Şifre kilidi anahtarı: false → PANEL şifresiz açılır (kullanıcı isteği 10.12.2026).
-        // Dağıtımda şifre istemek için bunu true yap.
-        private const bool KilitAktif = false;
-
         [CommandMethod("PANEL")]
         public void Panel()
         {
             var doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
-
-            // Şifre kilidi — yanlış/iptal ise panel açılmaz.
-            if (KilitAktif && !PanelKilidi.Dogrula()) return;
 
             if (_panelPencere != null)
             {
@@ -127,15 +120,6 @@ namespace MetrajPanel
             {
                 Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument.Editor.WriteMessage($"\nTEST HATA: {ex.Message}");
             }
-        }
-
-        // Panel şifresini değiştirir (önce mevcut şifre sorulur).
-        [CommandMethod("PANELKILIT")]
-        public void PanelKilit()
-        {
-            var doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
-            if (doc == null) return;
-            PanelKilidi.SifreDegistir();
         }
 
         // Aynı anda tek toplu tarama penceresi açık kalsın.
