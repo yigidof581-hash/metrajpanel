@@ -23,6 +23,10 @@ namespace MetrajPanel
         // Aynı anda tek panel penceresi açık kalsın.
         private static Window _panelPencere;
 
+        // Şifre kilidi anahtarı: false → PANEL şifresiz açılır (kullanıcı isteği 10.12.2026).
+        // Dağıtımda şifre istemek için bunu true yap.
+        private const bool KilitAktif = false;
+
         [CommandMethod("PANEL")]
         public void Panel()
         {
@@ -30,7 +34,7 @@ namespace MetrajPanel
             if (doc == null) return;
 
             // Şifre kilidi — yanlış/iptal ise panel açılmaz.
-            if (!PanelKilidi.Dogrula()) return;
+            if (KilitAktif && !PanelKilidi.Dogrula()) return;
 
             if (_panelPencere != null)
             {
