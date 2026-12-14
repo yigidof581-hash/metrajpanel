@@ -233,16 +233,18 @@ namespace MetrajPanel.Features.Panel
                 int ins = Convert.ToInt32(v, CultureInfo.InvariantCulture);
                 switch (ins)
                 {
-                    case 1: return 0.0254;  // inch
-                    case 2: return 0.3048;  // ft
-                    case 3: return 0.001;   // mm
-                    case 4: return 0.01;    // cm
-                    case 5: return 1.0;     // m
-                    case 6: return 1000.0;  // km
-                    default: return 0.01;   // bilinmiyorsa cm varsayılan
+                    case 1: return 0.0254;    // inch
+                    case 2: return 0.3048;    // ft
+                    case 3: return 1609.344;  // mil
+                    case 4: return 0.001;     // mm
+                    case 5: return 0.01;      // cm
+                    case 6: return 1.0;       // m
+                    case 7: return 1000.0;    // km
+                    case 10: return 0.9144;   // yarda
+                    default: return 1.0;      // bilinmiyorsa ham değer
                 }
             }
-            catch { return 0.01; }
+            catch { return 1.0; }
         }
 
         /// <summary>Y değerlerini boşluğa göre kümeler; her küme bir kat.</summary>

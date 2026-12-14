@@ -14,6 +14,8 @@ namespace MetrajPanel.Core.Motor
         public Point2D Baslangic { get; set; } = new Point2D();
         public Point2D Bitis { get; set; } = new Point2D();
         public double UzunlukM { get; set; }
+        /// <summary>Ham çizim uzunluğu (çizim biriminde, ör. mm). Excel/panel "ne ise o" gösterimi için.</summary>
+        public double UzunlukHam { get; set; }
         public int? Dn { get; set; }
         public string Bmk { get; set; } = "";
     }

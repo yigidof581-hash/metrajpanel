@@ -25,6 +25,10 @@ namespace MetrajPanel.Core.Motor
         public string OlcumTipi { get; set; } = "";   // "lineer" | "nokta"
         public List<string> BlokDesenleri { get; set; } = new List<string>();
         public List<string> LayerDesenleri { get; set; } = new List<string>();
+        /// <summary>Blok adı anlamsızsa (ör. anonim *U123) katman deseni yeterli sayılır.</summary>
+        public bool KatmanYeterli { get; set; }
+        /// <summary>"Katman yeterli" eşleşmesinde kullanılan desenler (profil desenlerinden bağımsız).</summary>
+        public List<string> KatmanYeterliDesenleri { get; set; } = new List<string>();
     }
 
     /// <summary>Tek bir metraj kalemi — poz bazında gruplanmış (MetrajSatiri portu).</summary>
@@ -35,6 +39,10 @@ namespace MetrajPanel.Core.Motor
         public string Kategori { get; set; } = "";
         public string Birim { get; set; } = "";
         public double Miktar { get; set; }
+        /// <summary>Ham miktar (çizim biriminde) — Metraj sayfası bunu yazar. 0 ise Miktar kullanılır.</summary>
+        public double MiktarHam { get; set; }
+        /// <summary>Metraj sayfasında gösterilecek birim (projenin kendi birimi). Boş ise Birim kullanılır.</summary>
+        public string BirimEtiket { get; set; } = "";
         public int? Dn { get; set; }
         public string Bmk { get; set; } = "";
         public double BirimFiyat { get; set; }
@@ -224,7 +232,7 @@ namespace MetrajPanel.Core.Motor
             var satirlar = new List<MetrajSatiri>();
 
             // --- Lineer (boru): poz + DN + B.M.K bazında uzunluk toplamı ---
-            var toplamlar = new Dictionary<(string PozNo, int? Dn, string Bmk), (double Miktar, string Durum, int Puan)>();
+            var toplamlar = new Dictionary<(string PozNo, int? Dn, string Bmk), (double Miktar, double Ham, string Durum, int Puan)>();
 
             foreach (var boru in snapshot.Lineer)
             {
@@ -233,9 +241,10 @@ namespace MetrajPanel.Core.Motor
 
                 if (!toplamlar.TryGetValue(anahtar, out var kayit))
                 {
-                    kayit = (0.0, eslesme.Durum, eslesme.Puan);
+                    kayit = (0.0, 0.0, eslesme.Durum, eslesme.Puan);
                 }
                 kayit.Miktar += boru.UzunlukM;
+                kayit.Ham += boru.UzunlukHam > 0 ? boru.UzunlukHam : boru.UzunlukM;
                 if (eslesme.Puan > kayit.Puan)
                 {
                     kayit.Durum = eslesme.Durum;
@@ -274,6 +283,8 @@ namespace MetrajPanel.Core.Motor
                     Kategori = malzeme?.Kategori ?? "Bilinmeyen",
                     Birim = "m",
                     Miktar = Math.Round(kayit.Miktar, 2),
+                    MiktarHam = Math.Round(kayit.Ham, 3),
+                    BirimEtiket = string.IsNullOrWhiteSpace(snapshot.CizimBirimi) ? "m" : snapshot.CizimBirimi,
                     Dn = dn,
                     Bmk = bmk,
                     BirimFiyat = malzeme?.BirimFiyat ?? 0.0,
@@ -317,6 +328,8 @@ namespace MetrajPanel.Core.Motor
                     Kategori = malzeme?.Kategori ?? "Bilinmeyen",
                     Birim = "adet",
                     Miktar = kayit.Adet,
+                    MiktarHam = kayit.Adet,
+                    BirimEtiket = "adet",
                     Dn = malzeme?.Dn,
                     BirimFiyat = malzeme?.BirimFiyat ?? 0.0,
                     Kaynak = "blok",
@@ -459,8 +472,8 @@ namespace MetrajPanel.Core.Motor
                 ws.Cells[row, 1] = s.PozNo;
                 ws.Cells[row, 2] = s.Tanim;
                 ws.Cells[row, 3] = s.Kategori;
-                ws.Cells[row, 4] = s.Birim;
-                ws.Cells[row, 5] = s.Miktar.ToString("0.00", CI);
+                ws.Cells[row, 4] = string.IsNullOrEmpty(s.BirimEtiket) ? s.Birim : s.BirimEtiket;
+                ws.Cells[row, 5] = (s.MiktarHam > 0 ? s.MiktarHam : s.Miktar).ToString("0.###", CI);
                 ws.Cells[row, 6] = s.Dn.HasValue ? s.Dn.Value.ToString(CI) : "";
                 ws.Cells[row, 7] = s.Bmk ?? "";
                 ws.Cells[row, 8] = s.Durum;
@@ -468,15 +481,15 @@ namespace MetrajPanel.Core.Motor
             }
 
             int sonVeri = Math.Max(1, satirlar.Count + 1);
-            BiçimlendirVeriAraligi(ws, "A1", "I" + sonVeri.ToString(CI), new[] { 5 }, "#,##0.00");
+            BiçimlendirVeriAraligi(ws, "A1", "I" + sonVeri.ToString(CI), new[] { 5 }, "#,##0.###");
 
             // TOPLAM satırı: miktar sütununun altında (kullanıcı elle toplamasın).
             int toplamRow = satirlar.Count + 2;
             ws.Cells[toplamRow, 2] = "TOPLAM";
             ws.Cells[toplamRow, 2].Font.Bold = true;
-            ws.Cells[toplamRow, 5] = satirlar.Sum(s => s.Miktar).ToString("0.00", CI);
+            ws.Cells[toplamRow, 5] = satirlar.Sum(s => s.MiktarHam > 0 ? s.MiktarHam : s.Miktar).ToString("0.###", CI);
             ws.Cells[toplamRow, 5].Font.Bold = true;
-            ws.Cells[toplamRow, 5].NumberFormat = "#,##0.00";
+            ws.Cells[toplamRow, 5].NumberFormat = "#,##0.###";
 
             ws.Columns.AutoFit();
         }

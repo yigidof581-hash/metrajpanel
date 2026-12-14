@@ -77,6 +77,7 @@ namespace MetrajPanel
         private readonly List<MahalBilgisi> _tumMahal = new List<MahalBilgisi>();
         private readonly Dictionary<string, KatBilgisi> _katlar = new Dictionary<string, KatBilgisi>();
         private readonly HashSet<ObjectId> _secilenIdler = new HashSet<ObjectId>();
+        private static LejantSecimPenceresi _lejantPencere;
 
         public string DosyaYolu
         {
@@ -258,8 +259,72 @@ namespace MetrajPanel
             }
         }
 
+        /// <summary>
+        /// "Lejant Seç" — kullanıcı lejant bloklarını/yazılarını seçer; sadece seçim okunur.
+        /// Mevcut "Lejant Oku" tüm çizimi tarar, bu ise seçime saygı duyar.
+        /// </summary>
+        public void LejantSec()
+        {
+            var belge = PanelServices.AktifDocument;
+            if (belge == null)
+            {
+                Log("Aktif AutoCAD belgesi yok.");
+                DurumMetni = "Belge yok";
+                return;
+            }
+
+            try
+            {
+                PanelSecim.SonSecim = null;
+                belge.SendStringToExecute("PANELSEC\n", true, false, false);
+
+                DurumMetni = "AutoCAD'de lejantı seçin...";
+                Log("Lejant seçimi istendi (PANELSEC). Lejant bloklarını/yazılarını seçip Enter'a basın.");
+                SecimSonucunuBekle(true);
+            }
+            catch (System.Exception ex)
+            {
+                Log("Lejant seçim hatası: " + ex.Message);
+                DurumMetni = "Lejant seçim hatası";
+            }
+        }
+
+        /// <summary>
+        /// Seçilen nesneleri Lejant Seçimi penceresine devreder: sembolleri yanlarındaki
+        /// yazılarla eşleştirir, katalog önerisi sunar, onaylananları kütüphaneye öğretir.
+        /// </summary>
+        private void LejantSecimdenOku()
+        {
+            try
+            {
+                DurumMetni = "Lejant seçimi okunuyor...";
+
+                // Aynı anda tek pencere: arka planda kalıp tekrar açılmasın.
+                if (_lejantPencere != null && _lejantPencere.IsVisible)
+                {
+                    _lejantPencere.Activate();
+                    DurumMetni = "Lejant seçimi penceresi zaten açık";
+                    return;
+                }
+
+                _lejantPencere = new LejantSecimPenceresi(_secilenIdler.ToList(), _seciliProfil);
+                _lejantPencere.Closed += (s, e) => _lejantPencere = null;
+                _lejantPencere.Topmost = true;                 // AutoCAD penceresinin önünde açılsın
+                _lejantPencere.Activated += (s, e) => { if (_lejantPencere != null) _lejantPencere.Topmost = false; };
+                _lejantPencere.Show();
+                DurumMetni = "Lejant seçimi penceresi açıldı";
+            }
+            catch (System.Exception ex)
+            {
+                Log("Lejant seçimi penceresi açılamadı: " + ex.Message);
+                DurumMetni = "Lejant seçim hatası";
+                MessageBox.Show("Lejant seçimi penceresi açılamadı:\n" + ex.Message, "Hata",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
         /// <summary>PANELSEC komutunun sonucunu arka planda bekler (UI kilitlenmez).</summary>
-        private void SecimSonucunuBekle()
+        private void SecimSonucunuBekle(bool lejantModu = false)
         {
             int deneme = 0;
             var zamanlayici = new System.Windows.Threading.DispatcherTimer
@@ -296,6 +361,15 @@ namespace MetrajPanel
 
                 var belge = PanelServices.AktifDocument;
                 if (belge != null) DosyaYolu = belge.Name;
+
+                if (lejantModu)
+                {
+                    Log($"{_secilenIdler.Count} nesne seçildi (lejant modu).");
+                    DurumMetni = $"{_secilenIdler.Count} nesne seçildi - lejant okunuyor...";
+                    LejantSecimdenOku();
+                    return;
+                }
+
                 Log($"{_secilenIdler.Count} nesne seçildi.");
                 DurumMetni = $"{_secilenIdler.Count} nesne seçildi - 'Analiz Et' basın";
             };
@@ -426,9 +500,18 @@ namespace MetrajPanel
 
                 DurumMetni = "Analiz tamamlandı — " + sonuc.Kalemler.Count + " kalem, " +
                              sonuc.Okunan + " entity, " + sonuc.SureMs + " ms";
+                var snapLog = PanelMetrajMotorYeni.LastSnapshot;
+                string birimLog = snapLog != null && !string.IsNullOrWhiteSpace(snapLog.CizimBirimi) ? snapLog.CizimBirimi : "birim";
+                double hamLog = snapLog != null && snapLog.Lineer != null
+                    ? snapLog.Lineer.Sum(x => x.UzunlukHam > 0 ? x.UzunlukHam : x.UzunlukM)
+                    : 0;
                 Log("Okunan: " + sonuc.Okunan + ", atlanan: " + sonuc.Atlanan +
                     ", tekillestirilen: " + sonuc.Tekillestirilen +
-                    ", toplam boru: " + Math.Round(sonuc.ToplamUzunluk, 2) + " m");
+                    ", toplam boru: " + hamLog.ToString("0.###", CultureInfo.InvariantCulture) + " " + birimLog
+                    + " (" + Math.Round(sonuc.ToplamUzunluk, 2) + " m)");
+                if (snapLog != null && snapLog.Nokta != null && snapLog.Nokta.Count > 0)
+                    Log("Secilen bloklar: " + snapLog.Nokta.Count + " ("
+                        + string.Join(", ", snapLog.Nokta.GroupBy(x => x.BlokAdi).Select(g => g.Key + "=" + g.Count())) + ")");
 
                 // Sonuç varsa ayrı ekranda göster.
                 if (MetrajListesi.Count > 0)
@@ -484,7 +567,17 @@ namespace MetrajPanel
             sb.AppendLine("Tarih      : " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
             sb.AppendLine("Cizim      : " + (belge != null ? belge.Name : "-"));
             sb.AppendLine("Birim      : " + (snap != null ? snap.CizimBirimi : "?"));
-            sb.AppendLine("Secim      : " + _secilenIdler.Count + " nesne");
+            string insunits = "-", lunits = "-", meas = "-", dllSurum = "-";
+            try { insunits = Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("INSUNITS")?.ToString() ?? "-"; } catch { }
+            try { lunits = Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("LUNITS")?.ToString() ?? "-"; } catch { }
+            try { meas = Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("MEASUREMENT")?.ToString() ?? "-"; } catch { }
+            try { dllSurum = typeof(PanelViewModel).Assembly.GetName().Version?.ToString() ?? "-"; } catch { }
+            sb.AppendLine("Ortam      : INSUNITS=" + insunits + " LUNITS=" + lunits + " MEASUREMENT=" + meas + " | DLL " + dllSurum);
+            sb.AppendLine("Secim      : " + _secilenIdler.Count + " nesne | blok: "
+                          + (snap != null && snap.Nokta != null ? snap.Nokta.Count : 0)
+                          + (snap != null && snap.Nokta != null && snap.Nokta.Count > 0
+                              ? " (" + string.Join(", ", snap.Nokta.GroupBy(b => b.BlokAdi).Select(g => g.Key + "=" + g.Count())) + ")"
+                              : ""));
             sb.AppendLine("Profil     : " + (_seciliProfil.HasValue ? _seciliProfil.ToString() : "GEN"));
             sb.AppendLine("KatmanFltr : " + (KatmanAktif ? KatmanFiltresi : "(kapali)"));
             sb.AppendLine("BlokFltr   : " + (BlokAktif ? BlokFiltresi : "(kapali)"));
@@ -496,6 +589,14 @@ namespace MetrajPanel
                 return sb.ToString();
             }
             sb.AppendLine("Lineer     : " + snap.Lineer.Count + " bolum | Blok: " + snap.Nokta.Count);
+            sb.AppendLine();
+
+            sb.AppendLine("-- SECIM DOKUMU (AutoCAD'den gelen nesneler, filtre oncesi) --");
+            if (PanelMetrajMotorYeni.SonSecimDokumu.Count > 0)
+            {
+                foreach (var s in PanelMetrajMotorYeni.SonSecimDokumu) sb.AppendLine("   " + s);
+            }
+            else sb.AppendLine("   (kayit yok)");
             sb.AppendLine();
 
             sb.AppendLine("-- EGRI TIPLERI --");
@@ -524,9 +625,60 @@ namespace MetrajPanel
             sb.AppendLine();
 
             sb.AppendLine("-- DN BAZINDA (atama sonrasi) --");
+            string birimAd = string.IsNullOrWhiteSpace(snap.CizimBirimi) ? "birim" : snap.CizimBirimi;
             foreach (var g in snap.Lineer.GroupBy(b => b.Dn ?? 0).OrderBy(g => g.Key))
                 sb.AppendLine("   " + (g.Key > 0 ? "DN" + g.Key : "DN TANIMSIZ") + " : " + g.Count() + " bolum | "
-                              + g.Sum(x => x.UzunlukM).ToString("0.###", CultureInfo.InvariantCulture) + " m");
+                              + g.Sum(x => x.UzunlukHam > 0 ? x.UzunlukHam : x.UzunlukM).ToString("0.###", CultureInfo.InvariantCulture) + " " + birimAd
+                              + " (" + g.Sum(x => x.UzunlukM).ToString("0.###", CultureInfo.InvariantCulture) + " m)");
+            sb.AppendLine();
+
+            sb.AppendLine("-- BLOK SINIFLANDIRMASI --");
+            if (snap.Nokta != null && snap.Nokta.Count > 0)
+            {
+                int sprink = 0, vana = 0, diger = 0;
+                foreach (var b in snap.Nokta)
+                {
+                    string adB = (b.BlokAdi ?? "").ToUpperInvariant();
+                    if (adB.Contains("VANA") || adB.Contains("VALF") || adB.Contains("VALVE")) vana++;
+                    else if (adB.Contains("SPR")) sprink++;
+                    else diger++;
+                }
+                sb.AppendLine("   SPRINK: " + sprink + " | VANA: " + vana + " | DIGER: " + diger + " | toplam blok: " + snap.Nokta.Count);
+            }
+            sb.AppendLine();
+
+            sb.AppendLine("-- SECILEN BLOKLAR (handle | blok | katman | konum) --");
+            if (snap.Nokta != null && snap.Nokta.Count > 0)
+            {
+                foreach (var b in snap.Nokta)
+                    sb.AppendLine("   " + (b.Handle ?? "-") + " | " + (b.BlokAdi ?? "-") + " | " + (b.Layer ?? "-") + " | ("
+                                  + b.Konum.X.ToString("0.##", CultureInfo.InvariantCulture) + ", "
+                                  + b.Konum.Y.ToString("0.##", CultureInfo.InvariantCulture) + ")");
+            }
+            sb.AppendLine();
+
+            sb.AppendLine("-- SEGMENT IZI (handle | katman | DN | cizim birimi) --");
+            if (snap.Lineer != null)
+            {
+                foreach (var b in snap.Lineer.Take(60))
+                    sb.AppendLine("   " + (b.Handle ?? "-") + " | " + (b.Layer ?? "-") + " | "
+                                  + (b.Dn.HasValue ? "DN" + b.Dn.Value : "DN?") + " | "
+                                  + (b.UzunlukHam > 0 ? b.UzunlukHam : b.UzunlukM).ToString("0.###", CultureInfo.InvariantCulture) + " " + birimAd
+                                  + " (" + b.UzunlukM.ToString("0.###", CultureInfo.InvariantCulture) + " m)");
+                if (snap.Lineer.Count > 60) sb.AppendLine("   ... (" + (snap.Lineer.Count - 60) + " satir daha)");
+            }
+            sb.AppendLine();
+
+            sb.AppendLine("-- METRAJ MUTABAKATI --");
+            double kaynakM = snap.Lineer != null ? snap.Lineer.Sum(x => x.UzunlukM) : 0;
+            double kalemM = 0; int boruKalemSay = 0;
+            foreach (var k in MetrajListesi)
+                if (((k.Kategori ?? "").IndexOf("BORU", StringComparison.OrdinalIgnoreCase) >= 0)
+                    || ((k.Kategori ?? "").IndexOf("KANAL", StringComparison.OrdinalIgnoreCase) >= 0))
+                { kalemM += k.Miktar; boruKalemSay++; }
+            sb.AppendLine("   Kaynak lineer: " + kaynakM.ToString("0.###", CultureInfo.InvariantCulture) + " m | Metraj lineer: "
+                          + kalemM.ToString("0.###", CultureInfo.InvariantCulture) + " m (" + boruKalemSay + " kalem) | fark: "
+                          + (kalemM - kaynakM).ToString("0.###", CultureInfo.InvariantCulture) + " m");
             sb.AppendLine();
 
             if (PanelMetrajMotorYeni.SonSupheliMetinler.Count > 0)
@@ -3077,6 +3229,19 @@ namespace MetrajPanel
         public string Kaynak { get; set; } = string.Empty;
         public double BirimFiyat { get; set; }
         public string Kat { get; set; } = string.Empty;
+        /// <summary>Ham blok adı (katalog eşleşmesi Tanim'ı değiştirse de bu korunur). Sembol öğretmede kullanılır.</summary>
+        public string BlokAdi { get; set; } = string.Empty;
+        /// <summary>Nesnenin çizim katmanı.</summary>
+        public string Layer { get; set; } = string.Empty;
+        /// <summary>Ham miktar (çizim biriminde). 0 ise Miktar gösterilir.</summary>
+        public double MiktarHam { get; set; }
+        /// <summary>Ham miktarın birim etiketi (ör. "mm"). Boş ise Birim gösterilir.</summary>
+        public string BirimEtiket { get; set; } = string.Empty;
+
+        /// <summary>Panelde gösterilecek miktar: çizimden geldiği gibi ham değer.</summary>
+        public double MiktarGoster => MiktarHam > 0 ? MiktarHam : Miktar;
+        /// <summary>Panelde gösterilecek birim: projenin kendi birimi.</summary>
+        public string BirimGoster => string.IsNullOrEmpty(BirimEtiket) ? Birim : BirimEtiket;
     }
 
     /// <summary>

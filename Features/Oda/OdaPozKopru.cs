@@ -105,6 +105,10 @@ namespace MetrajPanel.Features.Oda
                 var blokDesenleri = DesneleriAyikla(o["blok_desenleri"] as JArray);
                 var katmanDesenleri = DesneleriAyikla(o["layer_desenleri"] as JArray);
 
+                // "Katman yeterli" (anonim bloklar icin) — varsayilan kapali, kalem bazinda acilir.
+                bool katmanYeterli = o.Value<bool?>("KatmanYeterli") ?? false;
+                var yeterliDesenleri = DesneleriAyikla(o["KatmanYeterliDesenleri"] as JArray);
+
                 string eslesme = AdS(o, "EslesmeDeseni") ?? "";
                 if (!string.IsNullOrEmpty(eslesme))
                 {
@@ -142,7 +146,9 @@ namespace MetrajPanel.Features.Oda
                     Dn = dn > 0 ? (int?)dn : null,
                     OlcumTipi = olcumTipi,
                     BlokDesenleri = blokDesenleri,
-                    LayerDesenleri = katmanDesenleri
+                    LayerDesenleri = katmanDesenleri,
+                    KatmanYeterli = katmanYeterli,
+                    KatmanYeterliDesenleri = yeterliDesenleri
                 });
             }
 

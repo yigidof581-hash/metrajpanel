@@ -51,6 +51,8 @@ namespace MetrajPanel
                 MaxWidth = alan.Width,
                 MaxHeight = alan.Height,
                 WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                // Panel her zaman ustte kalsin: AutoCAD'e tiklaninca arkaya gitmesin.
+                Topmost = true,
                 Content = new PanelWindow()
             };
             _panelPencere.Closed += (s, e) => _panelPencere = null;

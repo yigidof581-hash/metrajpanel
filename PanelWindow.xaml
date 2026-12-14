@@ -200,6 +200,10 @@
                 </ComboBox>
                 <CheckBox x:Name="chkIzolasyon" Content="İzolasyon zorunlu" IsChecked="True"
                           Margin="0,0,8,4" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <CheckBox x:Name="chkSifirKatmanHaric" Content="0 katmanını ölçme" Margin="0,0,8,4"
+                          VerticalAlignment="Center"
+                          Checked="chkSifirKatmanHaric_CheckedChanged" Unchecked="chkSifirKatmanHaric_CheckedChanged"
+                          ToolTip="AutoCAD '0' katmanındaki yardımcı çizgileri ölçüme dahil etmez (yardımcı çizgi kaynaklı yanlış metrajı engeller)."/>
                 <Button Content="Denetle" Click="BtnDenetle_Click" Style="{StaticResource SecondaryButtonStyle}"
                         ToolTip="Seçili disiplinin standardına göre uyarı raporu üretir (metrajı değiştirmez)"/>
                 <Button Content="Kot / Çakışma" Click="BtnCakisma_Click" Style="{StaticResource SecondaryButtonStyle}"
@@ -213,6 +217,10 @@
                 <TabItem Header="İşlemler">
                     <WrapPanel Margin="0,4,0,0">
                         <Button Content="Lejant Oku" Click="BtnLejantOku_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                        <Button Content="Lejant Seç" Click="BtnLejantSec_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="AutoCAD'de lejant bloklarını/yazılarını seç (tekli veya alan); sadece seçilen lejant okunur"/>
+                        <Button Content="Sembol Kütüphanesi" Click="BtnSembolKutuphane_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="Öğrenilmiş sembolleri görüntüle/sil/düzenle; lejanttan toplu öğren"/>
                         <Button Content="Excel'e Aktar" Click="BtnExcelAktar_Click" Style="{StaticResource SecondaryButtonStyle}"/>
                         <Button Content="Proje Kaydet" Click="BtnProjeKaydet_Click" Style="{StaticResource SecondaryButtonStyle}"/>
                         <Button Content="Proje Aç" Click="BtnProjeAc_Click" Style="{StaticResource SecondaryButtonStyle}"/>
@@ -425,8 +433,8 @@
                             <DataGridTextColumn Header="Poz No" Binding="{Binding PozNo}" Width="90"/>
                             <DataGridTextColumn Header="Tanım" Binding="{Binding Tanim}" Width="200"/>
                             <DataGridTextColumn Header="Kategori" Binding="{Binding Kategori}" Width="120"/>
-                            <DataGridTextColumn Header="Birim" Binding="{Binding Birim}" Width="60"/>
-                            <DataGridTextColumn Header="Miktar" Binding="{Binding Miktar}" Width="80"/>
+                            <DataGridTextColumn Header="Birim" Binding="{Binding BirimGoster}" Width="60"/>
+                            <DataGridTextColumn Header="Miktar" Binding="{Binding MiktarGoster}" Width="90"/>
                             <DataGridTextColumn Header="DN" Binding="{Binding Dn}" Width="60"/>
                             <DataGridTextColumn Header="Durum" Binding="{Binding Durum}" Width="80"/>
                             <DataGridTextColumn Header="Kaynak" Binding="{Binding Kaynak}" Width="80"/>

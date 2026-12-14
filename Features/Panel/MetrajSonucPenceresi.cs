@@ -94,13 +94,28 @@ namespace MetrajPanel
             EkleKolon(_dgMetraj, "Poz No", "PozNo", 90);
             EkleKolon(_dgMetraj, "Tanım", "Tanim", 220);
             EkleKolon(_dgMetraj, "Kategori", "Kategori", 120);
-            EkleKolon(_dgMetraj, "Birim", "Birim", 60);
-            EkleKolon(_dgMetraj, "Miktar", "Miktar", 80);
+            EkleKolon(_dgMetraj, "Birim", "BirimGoster", 60);
+            EkleKolon(_dgMetraj, "Miktar", "MiktarGoster", 80);
             EkleKolon(_dgMetraj, "DN", "Dn", 60);
             EkleKolon(_dgMetraj, "B.M.K", "Bmk", 80);
             EkleKolon(_dgMetraj, "Durum", "Durum", 80);
             EkleKolon(_dgMetraj, "Kaynak", "Kaynak", 90);
             _dgMetraj.ItemsSource = _vm.MetrajListesi;
+
+            // Sağ tık: sembolü kütüphaneye öğret (yalnızca blok/ekipman satırları için).
+            var sembolMenu = new ContextMenu();
+            var miSembol = new MenuItem { Header = "Sembolü kütüphaneye ekle (öğret)" };
+            miSembol.Click += SembolOgren_Click;
+            sembolMenu.Items.Add(miSembol);
+            _dgMetraj.ContextMenu = sembolMenu;
+
+            // Sağ tık satırı seçsin (WPF DataGrid varsayılanı garanti değil).
+            _dgMetraj.PreviewMouseRightButtonDown += (s, e) =>
+            {
+                DependencyObject dep = e.OriginalSource as DependencyObject;
+                while (dep != null && !(dep is DataGridRow)) dep = VisualTreeHelper.GetParent(dep);
+                if (dep is DataGridRow satir) satir.IsSelected = true;
+            };
             Grid.SetColumn(_dgMetraj, 0);
             Grid.SetRowSpan(_dgMetraj, 2);
             orta.Children.Add(_dgMetraj);
@@ -211,6 +226,93 @@ namespace MetrajPanel
             _lblBaslik.Text = "Metraj Sonuçları — " + toplam + " kalem";
         }
 
+        private void SembolOgren_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var kalem = _dgMetraj?.SelectedItem as PanelKalem;
+                if (kalem == null)
+                {
+                    MessageBox.Show("Önce metraj tablosundan bir satır seçin.", "Sembol",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+                if (!string.Equals(kalem.Kaynak, "nokta", StringComparison.OrdinalIgnoreCase))
+                {
+                    MessageBox.Show("Yalnızca blok (ekipman) satırları öğretilebilir; boru/kanal satırları şekil olarak öğretilmez.",
+                        "Sembol", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                var belge = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
+                if (belge == null)
+                {
+                    MessageBox.Show("Aktif AutoCAD çizimi yok.", "Sembol",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                MetrajPanel.Core.Motor.SembolVaryant imza = null;
+                MetrajPanel.Features.Panel.SembolOnizlemeVerisi onizleme = null;
+
+                using (belge.LockDocument())
+                using (var tr = belge.Database.TransactionManager.StartOpenCloseTransaction())
+                {
+                    var bt = tr.GetObject(belge.Database.BlockTableId,
+                        Autodesk.AutoCAD.DatabaseServices.OpenMode.ForRead)
+                        as Autodesk.AutoCAD.DatabaseServices.BlockTable;
+
+                    if (bt != null)
+                    {
+                        foreach (Autodesk.AutoCAD.DatabaseServices.ObjectId bid in bt)
+                        {
+                            var rec = tr.GetObject(bid,
+                                Autodesk.AutoCAD.DatabaseServices.OpenMode.ForRead, false)
+                                as Autodesk.AutoCAD.DatabaseServices.BlockTableRecord;
+                            if (rec == null) continue;
+                            if (!string.Equals(rec.Name, kalem.BlokAdi, StringComparison.OrdinalIgnoreCase)) continue;
+
+                            imza = MetrajPanel.Features.Panel.SembolYakalayici.ImzaOlustur(
+                                rec, tr, kalem.Layer, belge.Name, out onizleme);
+                            break;
+                        }
+                    }
+                    tr.Commit();
+                }
+
+                if (imza == null)
+                {
+                    MessageBox.Show("Blok tanımı bulunamadı: " + (string.IsNullOrWhiteSpace(kalem.BlokAdi) ? "?" : kalem.BlokAdi),
+                        "Sembol", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                byte[] png = MetrajPanel.Features.Panel.SembolOnizleme.PngUret(onizleme);
+                var katalog = MetrajPanel.Features.Panel.PanelMetrajMotorYeni.KutuphaneKatalogu(_vm.SeciliProfil);
+
+                var pencere = new MetrajPanel.Features.Panel.SembolKaydetPenceresi(imza, png, katalog, belge.Name)
+                {
+                    Owner = this
+                };
+
+                bool? sonuc = pencere.ShowDialog();
+                if (sonuc == true && pencere.Kaydedildi)
+                {
+                    MetrajPanel.Features.Panel.PanelMetrajMotorYeni.OgrenilenSembolleriYenile();
+                    MessageBox.Show(
+                        "Sembol öğrenildi: " + (pencere.Sonuc?.MalzemeAdi ?? "") + "\n\n" +
+                        "Doğrulamak için aynı seçimi tekrar analiz edin: Durum sütununda " +
+                        "'tam (öğrenilmiş)' görmelisiniz.",
+                        "Sembol Kütüphanesi", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sembol öğretme hatası: " + ex.Message, "Hata",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
         private void EkleKolon(DataGrid dg, string baslik, string yol, double genislik)
         {
             var col = new DataGridTextColumn
@@ -264,7 +366,8 @@ namespace MetrajPanel
         {
             // Toplam "m" birimli boru uzunluğunu standart boya böl (fikir 1).
             double toplamM = _vm.MetrajListesi
-                .Where(k => (k.Birim ?? "").Trim().Equals("m", StringComparison.OrdinalIgnoreCase))
+                .Where(k => (k.Kategori ?? "").IndexOf("BORU", StringComparison.OrdinalIgnoreCase) >= 0
+                         || string.Equals(k.Kaynak, "lineer", StringComparison.OrdinalIgnoreCase))
                 .Sum(k => k.Miktar);
             if (toplamM <= 0)
             {

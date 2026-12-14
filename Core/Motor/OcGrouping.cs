@@ -53,6 +53,10 @@ namespace MetrajPanel.Core.Motor
         public string PozNo { get; }
         public string OlcumTipi { get; }
         public string Bmk { get; set; } = "";
+        /// <summary>Ham miktar (çizim biriminde). 0 ise Miktar kullanılır.</summary>
+        public double MiktarHam { get; set; }
+        /// <summary>Ham miktarın birim etiketi (ör. "mm"). Boş ise Birim kullanılır.</summary>
+        public string BirimEtiket { get; set; } = "";
 
         public MetrajKalemi(
             string kod,

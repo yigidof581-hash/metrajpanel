@@ -21,6 +21,10 @@ namespace MetrajPanel.Features.Panel
 
         /// <summary>Son çalıştırmanın snapshot'ı (Excel aktarımı için).</summary>
         public static OlcumSnapshot LastSnapshot { get; private set; }
+        /// <summary>Kullanıcı çizim birimi seçimi ("mm","cm","m","in","ft"); null/boş = INSUNITS (otomatik).</summary>
+        public static string BirimOverride { get; set; }
+        /// <summary>"0" katmanındaki yardımcı çizgiler ölçülmesin (panel onay kutusu).</summary>
+        public static bool SifirKatmanHaric { get; set; }
         /// <summary>Son çalıştırmanın katalogu (Excel aktarımı için).</summary>
         public static List<KatalogMalzeme> LastKatalog { get; private set; } = new List<KatalogMalzeme>();
 
@@ -31,6 +35,9 @@ namespace MetrajPanel.Features.Panel
         /// <summary>Teşhis: ölçü gibi görünen ama DN çıkmayan yazılar.</summary>
         public static List<string> SonSupheliMetinler { get; private set; } = new List<string>();
 
+        /// <summary>AutoCAD'den gelen secimin dokumu (filtre oncesi): handle | tip | katman.</summary>
+        public static List<string> SonSecimDokumu { get; private set; } = new List<string>();
+
         /// <summary>Son "Lejant Oku" sonucu (Excel Lejant sayfası için).</summary>
         public static List<LejantSatiri> LastLejant { get; set; } = new List<LejantSatiri>();
 
@@ -39,6 +46,25 @@ namespace MetrajPanel.Features.Panel
 
         /// <summary>Son okunan hakediş ayarı (Excel Bilgi/Keşif sayfaları için).</summary>
         public static HakedisAyar LastHakedisAyar { get; set; } = new HakedisAyar();
+
+        /// <summary>
+        /// Son analizde görülen her benzersiz blok tanımının şekil imzası (blok adı -> imza).
+        /// Öğrenilmiş sembol eşleştirmesinde aday olarak kullanılır.
+        /// </summary>
+        public static Dictionary<string, SembolVaryant> BlokImzalari { get; } =
+            new Dictionary<string, SembolVaryant>(StringComparer.OrdinalIgnoreCase);
+
+        private static SembolKutuphanesi _ogrenilenSemboller;
+
+        /// <summary>Kullanıcının öğrettiği sembol varyantları (Data\Kutuphane\Semboller).</summary>
+        public static SembolKutuphanesi OgrenilenSemboller =>
+            _ogrenilenSemboller ?? (_ogrenilenSemboller = SembolKutuphanesi.Yukle(null));
+
+        /// <summary>Yeni sembol öğretildikten sonra çağrılır; sonraki analizde yeniden yüklenir.</summary>
+        public static void OgrenilenSembolleriYenile()
+        {
+            _ogrenilenSemboller = null;
+        }
 
         /// <summary>
         /// Yüklenen fiyatları katalog kataloğuna işler: Excel Keşif/Hakediş tutarları dolar.
@@ -158,7 +184,9 @@ namespace MetrajPanel.Features.Panel
                 PozNo = m.PozNo ?? "",
                 BirimFiyat = m.BirimFiyat,
                 BlokDesenleri = m.BlokDesenleri ?? new List<string>(),
-                LayerDesenleri = m.LayerDesenleri ?? new List<string>()
+                LayerDesenleri = m.LayerDesenleri ?? new List<string>(),
+                KatmanYeterli = m.KatmanYeterli,
+                KatmanYeterliDesenleri = m.KatmanYeterliDesenleri ?? new List<string>()
             };
         }
 
@@ -193,10 +221,47 @@ namespace MetrajPanel.Features.Panel
             var pk = new PanelKalem
             {
                 PozNo = k.PozNo ?? "", Tanim = k.Ad, Kategori = k.Kategori, Birim = k.Birim,
-                Miktar = k.Miktar, Dn = k.Dn, Durum = "tam", Kaynak = k.OlcumTipi, Bmk = k.Bmk
+                Miktar = k.Miktar, Dn = k.Dn, Durum = "tam", Kaynak = k.OlcumTipi, Bmk = k.Bmk,
+                // Blok adi/katman: sembol ogretme (sag tik) ve teshis icin tasinir.
+                BlokAdi = k.Ad ?? "",
+                Layer = k.Layer ?? "",
+                // Ham deger + cizim birimi tasinir; tasinmazsa panel metre degerini "mm" etiketiyle gosteriyordu.
+                MiktarHam = k.MiktarHam,
+                BirimEtiket = string.IsNullOrEmpty(k.BirimEtiket) ? k.Birim : k.BirimEtiket
             };
 
+            // Ogrenilmis sembol (kullanici ogrettiyse) katalogdan ONCE denenir: sekil imzasi
+            // %85+ benziyorsa malzeme dogrudan uygulanir ve durum "tam (ogrenilmis)" olur.
+            bool ogrenilmisUygulandi = false;
+            try
+            {
+                string blokAdi = k.OlcumTipi == "nokta" || k.OlcumTipi == "fitting" ? (k.Ad ?? "") : "";
+                if (!string.IsNullOrWhiteSpace(blokAdi) && BlokImzalari.TryGetValue(blokAdi, out SembolVaryant aday))
+                {
+                    var eslesen = OgrenilenSemboller.EnIyiEslesme(aday, out int benzerlik);
+                    if (eslesen != null && benzerlik >= 85)
+                    {
+                        if (!string.IsNullOrWhiteSpace(eslesen.MalzemeKodu)) pk.PozNo = eslesen.MalzemeKodu;
+                        if (!string.IsNullOrWhiteSpace(eslesen.MalzemeAdi)) pk.Tanim = eslesen.MalzemeAdi;
+                        if (!string.IsNullOrWhiteSpace(eslesen.MalzemeBirim)) pk.Birim = eslesen.MalzemeBirim;
+                        pk.Durum = "tam (öğrenilmiş " + benzerlik + "%)";
+                        ogrenilmisUygulandi = true;
+                    }
+                }
+            }
+            catch { /* ogrenilmis eslesme hatasi analizi durdurmaz */ }
+
             if (katalog == null || katalog.Count == 0) return pk;
+
+            if (ogrenilmisUygulandi)
+            {
+                // Fiyat icin katalogda ayni pozu ara; tanim/birim/durum ogrenilmis sembolden kalir.
+                var fiyatli = katalog.FirstOrDefault(m =>
+                    string.Equals(m.PozNo, pk.PozNo, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(m.Kod, pk.PozNo, StringComparison.OrdinalIgnoreCase));
+                if (fiyatli != null) pk.BirimFiyat = fiyatli.BirimFiyat;
+                return pk;
+            }
 
             try
             {
@@ -281,7 +346,7 @@ namespace MetrajPanel.Features.Panel
                                 {
                                     Handle = ent.Handle.ToString(), Layer = ent.Layer,
                                     Baslangic = s.Baslangic, Bitis = s.Bitis,
-                                    UzunlukM = s.Uzunluk * birim, Dn = dn > 0 ? (int?)dn : null
+                                    UzunlukM = s.Uzunluk * birim, UzunlukHam = s.Uzunluk, Dn = dn > 0 ? (int?)dn : null
                                 });
                             }
                             sonuc.Okunan++;
@@ -328,6 +393,8 @@ namespace MetrajPanel.Features.Panel
             var sw = System.Diagnostics.Stopwatch.StartNew();
             double birim = BirimCarpani(belge);
             var snapshot = new OlcumSnapshot { KaynakDosya = belge.Name, CizimBirimi = BirimAdi(belge) };
+            // Her analizde blok imza onbellegi tazelenir (blok tanimi degismis olabilir).
+            BlokImzalari.Clear();
             var metinler = new List<MetinPoco>();
             // Blok tanımı sabit nitelikleri blok adına göre bir kez okunur.
             var sabitNitelikOnbellek = new Dictionary<string, List<(Point3d Konum, string Metin)>>();
@@ -338,7 +405,7 @@ namespace MetrajPanel.Features.Panel
             // Profil filtresinin elediği bloklar + boru katmanı istatistiği (teşhis).
             var elenenKatmanlar = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var uymayanKatmanlar = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            int profilElenen = 0, profilUymayan = 0, katmanElendi = 0, xrefSayisi = 0, blokSayisi = 0, egriSayisi = 0, egriOksuz = 0;
+            int profilElenen = 0, profilUymayan = 0, katmanElendi = 0, xrefSayisi = 0, blokSayisi = 0, egriSayisi = 0, egriOksuz = 0, etiketBlok = 0;
             var sonEgriTipleri = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
             // --- Profil katman kuralı uygula ---
@@ -381,13 +448,20 @@ namespace MetrajPanel.Features.Panel
 
                     // DN / B.M.K yazıları SADECE SEÇİM alanından toplanır:
                     // kullanıcı DN/B.M.K yazılarını da seçer; tüm model taranmaz (hızlı).
-                    MetinleriTopla(islenecekIdler, tr, metinler, sabitNitelikOnbellek);
+                    MetinleriTopla(islenecekIdler, tr, belge.Database, metinler, sabitNitelikOnbellek);
+
+                    // Teshis: AutoCAD'in verdigi secimi oldugu gibi kaydet (filtre oncesi).
+                    SonSecimDokumu = new List<string>();
+                    if (idSet != null && idSet.Count > 0)
+                        sonuc.Uyarilar.Add($"Secim dokumu: AutoCAD'den {idSet.Count} nesne geldi.");
 
                     foreach (ObjectId id in islenecekIdler)
                     {
                         Entity ent = tr.GetObject(id, OpenMode.ForRead, false) as Entity;
                         if (ent == null) continue;
                         sonuc.Okunan++;
+                        if (SonSecimDokumu.Count < 300)
+                            SonSecimDokumu.Add(ent.Handle + " | " + ent.GetType().Name + " | " + (ent.Layer ?? "-"));
 
                         // 1) Panel katman filtresi (UI) — kullanıcı bilerek açtıysa kesin eleme.
                         bool katmanGecti = !katmanAktif || KatmanFiltresiGecer(ent.Layer, katmanFiltresi);
@@ -468,6 +542,16 @@ namespace MetrajPanel.Features.Panel
                             }
 
                             // Aynı ad + aynı konum: üst üste çizilmiş kopya — bir kez say.
+                            // Etiket/olcu blogu (or. SPRKL100: CAP/BOY nitelikli cap-boy yazisi):
+                            // malzeme degildir, sprink/vana sayilmaz. Nitelikleri DN kaynagi olarak kalir.
+                            if (EtiketKatmani(ent.Layer))
+                            {
+                                etiketBlok++;
+                                atlanan.Add(new AtlananNesne { Handle = ent.Handle.ToString(), EntityTipi = "BlockReference", Layer = ent.Layer, Neden = "etiket/olcu blogu - ekipman sayilmadi: " + ad, Onem = "bilgi" });
+                                sonuc.Atlanan++;
+                                continue;
+                            }
+
                             string konumAnahtar = ad + "@" + Math.Round(br.Position.X, 3) + "," + Math.Round(br.Position.Y, 3);
                             if (!gorulenBlokKonumlari.Add(konumAnahtar))
                             {
@@ -480,6 +564,18 @@ namespace MetrajPanel.Features.Panel
                             // (ATTRIB metinleri MetinleriTopla ile tüm modelden toplandı)
 
                             // (sabit nitelikler de MetinleriTopla ile toplandı)
+
+                            // Sembol öğrenme: blok tanımının şekil imzasını bir kez çıkar.
+                            // (Aynı blok adı birden çok referansta geçse de tanım tekildir.)
+                            if (!string.IsNullOrWhiteSpace(ad) && !BlokImzalari.ContainsKey(ad))
+                            {
+                                try
+                                {
+                                    var imza = SembolYakalayici.ImzaOlustur(rec, tr, ent.Layer, belge.Name, out _);
+                                    if (imza != null) BlokImzalari[ad] = imza;
+                                }
+                                catch { /* imza çıkarılamazsa analiz durmaz */ }
+                            }
 
                             snapshot.Nokta.Add(new BlokPoco
                             {
@@ -630,6 +726,7 @@ namespace MetrajPanel.Features.Panel
                         int dn = g.Key.Item2;
                         string bmk = g.Key.Item3;
                         double toplam = g.Sum(b => b.UzunlukM);
+                        double toplamHam = g.Sum(b => b.UzunlukHam > 0 ? b.UzunlukHam : b.UzunlukM);
                         var kalem = new MetrajKalemi(
                             kanal ? DisiplinOnek + ".KANAL" : DisiplinOnek + ".BORU",
                             dn > 0 ? (kanal ? "Kanal DN" : "Boru DN") + dn : (kanal ? "Kanal (DN tanimsiz)" : "Boru (DN tanimsiz)"),
@@ -637,6 +734,10 @@ namespace MetrajPanel.Features.Panel
                             Math.Round(toplam, 2), "m", dn > 0 ? (int?)dn : null,
                             g.Key.Item4, "", null, "lineer");
                         kalem.Bmk = bmk;
+                        // Ham deger (cizim biriminde) + proje birimi: panel/Excel bunu gosterir,
+                        // maliyet yollari metre (Miktar) ile calismaya devam eder.
+                        kalem.MiktarHam = Math.Round(toplamHam, 3);
+                        kalem.BirimEtiket = string.IsNullOrWhiteSpace(snapshot.CizimBirimi) ? "m" : snapshot.CizimBirimi;
                         kalemler.Add(kalem);
                     }
 
@@ -684,12 +785,15 @@ namespace MetrajPanel.Features.Panel
                 if (blokTekrari > 0)
                     sonuc.Uyarilar.Add(blokTekrari + " blok aynı konumda birden çok kez çizilmiş — tek sayıldı (üst üste kopya).");
                 snapshot.CikarmaSuresiMs = (int)sw.ElapsedMilliseconds;
+                if (etiketBlok > 0)
+                    sonuc.Uyarilar.Add(etiketBlok + " etiket/olcu blogu ekipman sayilmadi (or. SPRKL100 cap-boy yazisi).");
                 LastSnapshot = snapshot;
                 LastKatalog = katalog == null ? new List<KatalogMalzeme>() : katalog.Select(m => new KatalogMalzeme
                 {
                     PozNo = m.PozNo, Ad = m.Ad, Kategori = m.Kategori, Birim = m.Birim,
                     BirimFiyat = m.BirimFiyat, Dn = m.Dn > 0 ? (int?)m.Dn : null,
-                    OlcumTipi = m.OlcumTipi, BlokDesenleri = m.BlokDesenleri, LayerDesenleri = m.LayerDesenleri
+                    OlcumTipi = m.OlcumTipi, BlokDesenleri = m.BlokDesenleri, LayerDesenleri = m.LayerDesenleri,
+                    KatmanYeterli = m.KatmanYeterli, KatmanYeterliDesenleri = m.KatmanYeterliDesenleri
                 }).ToList();
                 sonuc.SureMs = sw.ElapsedMilliseconds;
                 sonuc.Uyarilar.Add("Basit mod: kesişim/fitting hesaplanmadı.");
@@ -837,12 +941,16 @@ namespace MetrajPanel.Features.Panel
                     foreach (var byDn in g.GroupBy(l => l.Dn ?? 0))
                     {
                         double toplam = byDn.Sum(l => l.UzunlukM);
+                        double toplamHam = byDn.Sum(l => l.UzunlukHam > 0 ? l.UzunlukHam : l.UzunlukM);
                         int dn = byDn.Key;
-                        kalemler.Add(new MetrajKalemi(
+                        var kalem = new MetrajKalemi(
                             kanal ? DisiplinOnek + ".KANAL" : DisiplinOnek + ".BORU",
                             dn > 0 ? (kanal ? "Kanal DN" : "Boru DN") + dn : (kanal ? "Kanal (DN tanimsiz)" : "Boru (DN tanimsiz)"),
                             g.Key, Math.Round(toplam, 2), "m", dn > 0 ? (int?)dn : null,
-                            kanal ? "kanal" : "boru", "", null, "lineer"));
+                            kanal ? "kanal" : "boru", "", null, "lineer");
+                        kalem.MiktarHam = Math.Round(toplamHam, 3);
+                        kalem.BirimEtiket = string.IsNullOrWhiteSpace(snapshot.CizimBirimi) ? "m" : snapshot.CizimBirimi;
+                        kalemler.Add(kalem);
                     }
                 }
 
@@ -871,7 +979,10 @@ namespace MetrajPanel.Features.Panel
                 sonuc.Kalemler = kalemler.Select(k => new PanelKalem
                 {
                     PozNo = k.PozNo ?? "", Tanim = k.Ad, Kategori = k.Kategori, Birim = k.Birim,
-                    Miktar = k.Miktar, Dn = k.Dn, Durum = "tam", Kaynak = k.OlcumTipi, Bmk = k.Bmk
+                    Miktar = k.Miktar, Dn = k.Dn, Durum = "tam", Kaynak = k.OlcumTipi, Bmk = k.Bmk,
+                    BlokAdi = k.Ad ?? "", Layer = k.Layer ?? "",
+                    MiktarHam = k.MiktarHam > 0 ? k.MiktarHam : k.Miktar,
+                    BirimEtiket = string.IsNullOrEmpty(k.BirimEtiket) ? k.Birim : k.BirimEtiket
                 }).ToList();
 
                 foreach (var g in sonuc.Kalemler.GroupBy(k => k.Kategori))
@@ -1058,6 +1169,7 @@ namespace MetrajPanel.Features.Panel
                         Baslangic = s.Baslangic,
                         Bitis = s.Bitis,
                         UzunlukM = L,
+                        UzunlukHam = s.Uzunluk,
                         Dn = dn > 0 ? (int?)dn : null
                     });
                 }
@@ -1221,10 +1333,26 @@ namespace MetrajPanel.Features.Panel
 
         private static bool KatmanFiltresiGecer(string layer, string filtre)
         {
+            // "0" katmanındaki yardımcı çizgiler (ayar açıksa) ölçülmez — yanlış metrajı engeller.
+            if (SifirKatmanHaric && string.Equals((layer ?? "").Trim(), "0", StringComparison.OrdinalIgnoreCase))
+                return false;
             if (string.IsNullOrWhiteSpace(filtre)) return true;
             var desenler = filtre.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToArray();
             if (desenler.Length == 0) return true;
             return desenler.Any(d => WildcardEsles(d, layer));
+        }
+
+        /// <summary>Katman görünmüyorsa (kapalı/donmuş) true — aynı katman için sonuç önbelleklenir.</summary>
+        private static bool KatmanGizli(Transaction tr, Database db, string layer, Dictionary<string, bool> onbellek)
+        {
+            if (string.IsNullOrWhiteSpace(layer)) return false;
+            bool gizli;
+            if (!onbellek.TryGetValue(layer, out gizli))
+            {
+                gizli = KatmanGorunurDegil(tr, db, layer);
+                onbellek[layer] = gizli;
+            }
+            return gizli;
         }
 
         /// <summary>Katman kapalı (off) veya dondurulmuş (frozen) ise true — ekranda görünmez, blok sayılmaz. Kilitli katman görünür sayılır.</summary>
@@ -1239,6 +1367,28 @@ namespace MetrajPanel.Features.Panel
                 return ltr != null && (ltr.IsOff || ltr.IsFrozen);
             }
             catch { return false; }
+        }
+
+        /// <summary>
+        /// Blok/ekipman degil, olcu/yazi etiketi katmani mi? (or. "-M-YNGN-ZON1-CAP-" = cap etiketleri,
+        /// "-M-YNGN-SPR-YUK" = yuk etiketleri). Bu katmanlardaki bloklar sprink/vana sayilmaz.
+        /// </summary>
+        private static bool EtiketKatmani(string layer)
+        {
+            if (string.IsNullOrWhiteSpace(layer)) return false;
+            string l = layer.ToUpperInvariant();
+            bool parca(string p) => l.EndsWith("-" + p) || l.Contains("-" + p + "-");
+            return parca("CAP") || parca("YUK") || parca("BOY")
+                || parca("ETIKET") || parca("OLCU") || parca("TAG") || parca("ANNO") || parca("YAZI") || parca("TXT");
+        }
+
+        /// <summary>Uzunluk/boy niteligi mi? (or. BOY, UZUNLUK, LENGTH) — DN/B.M.K kaynagi olamaz.</summary>
+        private static bool UzunlukEtiketi(string tag)
+        {
+            if (string.IsNullOrWhiteSpace(tag)) return false;
+            string t = tag.Trim().ToUpperInvariant();
+            return t == "BOY" || t == "BOYUT" || t == "UZUNLUK" || t == "UZUNLUK_MM"
+                || t == "BOY_MM" || t == "LENGTH" || t == "LEN" || t == "MESAFE" || t == "UZUNLUK_M";
         }
 
         private static bool BlokFiltresiGecer(string blokAdi, string filtre)
@@ -1276,9 +1426,11 @@ namespace MetrajPanel.Features.Panel
         private static void BlockIciMetinleriTopla(
             BlockTableRecord rec,
             Transaction tr,
+            Database db,
             List<(Point3d Konum, string Metin)> cikti,
             HashSet<string> gezilen,
-            int derinlik)
+            int derinlik,
+            Dictionary<string, bool> katmanGorunurluk)
         {
             if (rec == null || derinlik > 4) return;
 
@@ -1286,6 +1438,8 @@ namespace MetrajPanel.Features.Panel
             {
                 Entity e = tr.GetObject(subId, OpenMode.ForRead, false) as Entity;
                 if (e == null) continue;
+                // Donmuş/kapalı katmandaki yazı DN kaynağı olmaz (görünmeyen etiket ölçüyü bozmasın).
+                if (KatmanGizli(tr, db, e.Layer, katmanGorunurluk)) continue;
 
                 if (e is DBText t)
                 {
@@ -1312,7 +1466,7 @@ namespace MetrajPanel.Features.Panel
                     if (brec == null) continue;
 
                     var alt = new List<(Point3d, string)>();
-                    BlockIciMetinleriTopla(brec, tr, alt, gezilen, derinlik + 1);
+                    BlockIciMetinleriTopla(brec, tr, db, alt, gezilen, derinlik + 1, katmanGorunurluk);
                     foreach (var a in alt)
                         cikti.Add((a.Item1.TransformBy(icbr.BlockTransform), a.Item2));
                 }
@@ -1326,14 +1480,18 @@ namespace MetrajPanel.Features.Panel
         private static void MetinleriTopla(
             IEnumerable<ObjectId> islenecekIdler,
             Transaction tr,
+            Database db,
             List<MetinPoco> metinler,
             Dictionary<string, List<(Point3d Konum, string Metin)>> sabitNitelikOnbellek)
         {
             var gezilen = new HashSet<string>();
+            var katmanGorunurluk = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
             foreach (ObjectId id in islenecekIdler)
             {
                 Entity ent = tr.GetObject(id, OpenMode.ForRead, false) as Entity;
                 if (ent == null) continue;
+                // Donmuş/kapalı katmandaki yazı DN kaynağı olmaz.
+                if (KatmanGizli(tr, db, ent.Layer, katmanGorunurluk)) continue;
 
                 if (ent is BlockReference br)
                 {
@@ -1343,6 +1501,9 @@ namespace MetrajPanel.Features.Panel
                         {
                             var att = tr.GetObject(attId, OpenMode.ForRead, false) as AttributeReference;
                             if (att == null || string.IsNullOrWhiteSpace(att.TextString)) continue;
+                            // Uzunluk/boy niteligi (or. SPRKL100 blogunda BOY=300) DN kaynagi DEGILDIR.
+                            if (UzunlukEtiketi(att.Tag)) continue;
+                            if (KatmanGizli(tr, db, att.Layer, katmanGorunurluk)) continue;
                             Point3d ap = att.Position;
                             try
                             {
@@ -1375,6 +1536,8 @@ namespace MetrajPanel.Features.Panel
                                 {
                                     var tanim = tr.GetObject(subId, OpenMode.ForRead, false) as AttributeDefinition;
                                     if (tanim == null || !tanim.Constant) continue;
+                                    if (UzunlukEtiketi(tanim.Tag)) continue;
+                                    if (KatmanGizli(tr, db, tanim.Layer, katmanGorunurluk)) continue;
                                     if (string.IsNullOrWhiteSpace(tanim.TextString)) continue;
                                     sabitler.Add((tanim.Position, tanim.TextString));
                                 }
@@ -1407,7 +1570,7 @@ namespace MetrajPanel.Features.Panel
                             if (rec2 != null)
                             {
                                 var ic = new List<(Point3d Konum, string Metin)>();
-                                BlockIciMetinleriTopla(rec2, tr, ic, new HashSet<string>(), 0);
+                                BlockIciMetinleriTopla(rec2, tr, db, ic, new HashSet<string>(), 0, katmanGorunurluk);
                                 foreach (var t in ic)
                                 {
                                     Point3d p2 = t.Konum.TransformBy(br.BlockTransform);
@@ -1498,27 +1661,42 @@ namespace MetrajPanel.Features.Panel
 
         private static double BirimCarpani(Document belge)
         {
+            // Kullanıcı seçimi INSUNITS'ten önce gelir: INSUNITS yanlış ayarlı olabiliyor
+            // (ör. metre diyor ama geometri mm çizilmiş). Panelden "mm" seçilince 1267.175 -> 1.267 m.
+            switch (BirimOverride)
+            {
+                case "mm": return 0.001;
+                case "cm": return 0.01;
+                case "m": return 1.0;
+                case "in": return 0.0254;
+                case "ft": return 0.3048;
+                case "km": return 1000.0;
+            }
             try
             {
                 int ins = Convert.ToInt32(Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("INSUNITS"), CultureInfo.InvariantCulture);
-                // Python DxfAdapter._birim_katsayisi ile ayni tablo.
+                // AutoCAD INSUNITS kodları (gerçek): 1=in, 2=ft, 3=mil, 4=mm, 5=cm, 6=m, 7=km.
                 switch (ins)
                 {
-                    case 0: return 1.0;      // unitless
-                    case 1: return 0.0254;   // in
-                    case 2: return 0.3048;   // ft
-                    case 3: return 0.001;    // mm
-                    case 4: return 0.01;     // cm
-                    case 5: return 1.0;      // m
-                    case 6: return 1000.0;   // km
-                    default: return 0.001;
+                    case 0: return 1.0;       // unitless (ham değer)
+                    case 1: return 0.0254;    // inç
+                    case 2: return 0.3048;    // fit
+                    case 3: return 1609.344;  // mil
+                    case 4: return 0.001;     // mm
+                    case 5: return 0.01;      // cm
+                    case 6: return 1.0;       // m
+                    case 7: return 1000.0;    // km
+                    case 10: return 0.9144;   // yarda
+                    default: return 1.0;      // bilinmiyorsa ham değer
                 }
             }
-            catch { return 0.001; }
+            catch { return 1.0; }
         }
 
         private static string BirimAdi(Document belge)
         {
+            // Kullanıcı seçimi varsa INSUNITS'e bakmadan onu kullan (teşhis ve HucreBoyutu tutarlı olsun).
+            if (!string.IsNullOrEmpty(BirimOverride)) return BirimOverride;
             try
             {
                 int ins = Convert.ToInt32(Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("INSUNITS"), CultureInfo.InvariantCulture);
@@ -1527,14 +1705,15 @@ namespace MetrajPanel.Features.Panel
                     case 0: return "unitless";
                     case 1: return "in";
                     case 2: return "ft";
-                    case 3: return "mm";
-                    case 4: return "cm";
-                    case 5: return "m";
-                    case 6: return "km";
-                    default: return "mm";
+                    case 3: return "mil";
+                    case 4: return "mm";
+                    case 5: return "cm";
+                    case 6: return "m";
+                    case 7: return "km";
+                    default: return "unitless";
                 }
             }
-            catch { return "mm"; }
+            catch { return "unitless"; }
         }
     }
 }

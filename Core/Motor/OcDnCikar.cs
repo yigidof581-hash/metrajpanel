@@ -150,7 +150,22 @@ namespace MetrajPanel.Core.Motor
                 && double.TryParse(f.Groups[2].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out double fpayda)
                 && fpayda > 0)
             {
-                return IncDnBul(fpay / fpayda, out dn);
+                // Önce düz bölme: "3/4" -> 0.75, "1/2" -> 0.5.
+                if (IncDnBul(fpay / fpayda, out dn))
+                    return true;
+
+                // Boşluksuz karışık kesir: AutoCAD'de sık geçen "11/2"" (=1 1/2"), "11/4"" (=1 1/4"),
+                // "21/2"" (=2 1/2"). Pay iki haneli, payda tek haneli ise ilk hane tam sayıdır:
+                // "11/2" -> 1 + 1/2 = 1.5 -> DN40; "11/4" -> 1 + 1/4 = 1.25 -> DN32.
+                // Bölme yorumu nominal DN üretmediyse (5.5"/2.75" gibi) karışık kesir olarak dene.
+                if (fpay >= 10 && fpayda < 10)
+                {
+                    double tamSayi = Math.Floor(fpay / 10.0);
+                    double kesirPay = fpay - tamSayi * 10.0;
+                    if (IncDnBul(tamSayi + kesirPay / fpayda, out dn))
+                        return true;
+                }
+                return false;
             }
 
             var t = _incTam.Match(metin);
@@ -455,6 +470,7 @@ namespace MetrajPanel.Core.Motor
                             Baslangic = NoktaKonumu(b.Baslangic, b.Bitis, t0),
                             Bitis = NoktaKonumu(b.Baslangic, b.Bitis, t1),
                             UzunlukM = b.UzunlukM * (t1 - t0),
+                            UzunlukHam = b.UzunlukHam * (t1 - t0),
                             Dn = dnSec,
                             Bmk = b.Bmk
                         };
@@ -596,6 +612,7 @@ namespace MetrajPanel.Core.Motor
                         Baslangic = boru.Baslangic,
                         Bitis = boru.Bitis,
                         UzunlukM = boru.UzunlukM,
+                        UzunlukHam = boru.UzunlukHam,
                         Dn = boru.Dn,
                         Bmk = enIyiBmk
                     });

@@ -142,6 +142,7 @@ namespace MetrajPanel.Features.Oda
                             Baslangic = new Point2D(p.X1, p.Y1),
                             Bitis = new Point2D(p.X2, p.Y2),
                             UzunlukM = L * metre,
+                            UzunlukHam = L,
                             Dn = dn > 0 ? (int?)dn : null
                         });
 

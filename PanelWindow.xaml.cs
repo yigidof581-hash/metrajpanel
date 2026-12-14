@@ -65,6 +65,11 @@ namespace MetrajPanel
             }
         }
 
+        private void chkSifirKatmanHaric_CheckedChanged(object sender, RoutedEventArgs e)
+        {
+            MetrajPanel.Features.Panel.PanelMetrajMotorYeni.SifirKatmanHaric = chkSifirKatmanHaric != null && chkSifirKatmanHaric.IsChecked == true;
+        }
+
         /// <summary>Seçili profile göre standart adını ve parametre kutularını gösterir.</summary>
         private void StandartKontrolleriniGuncelle(TesisatTipi tip)
         {
@@ -267,6 +272,30 @@ namespace MetrajPanel
             var vm = DataContext as PanelViewModel;
             if (vm != null)
                 vm.LejantOku();
+        }
+
+        private void BtnLejantSec_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = DataContext as PanelViewModel;
+            if (vm != null)
+                vm.LejantSec();
+        }
+
+        private void BtnSembolKutuphane_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var vm = DataContext as PanelViewModel;
+                var profil = vm != null ? vm.SeciliProfil : null;
+                var pencere = new MetrajPanel.Features.Panel.SembolKutuphanePenceresi(profil);
+                pencere.Owner = Window.GetWindow(this);
+                pencere.Show();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Sembol kütüphanesi açılamadı: " + ex.Message, "Hata",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void BtnExcelAktar_Click(object sender, RoutedEventArgs e)

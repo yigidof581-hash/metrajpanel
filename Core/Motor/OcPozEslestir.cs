@@ -48,6 +48,12 @@ public sealed class MalzemeKatalog
     [JsonProperty("blok_desenleri")] public List<string> BlokDesenleri { get; set; } = new();
     [JsonProperty("layer_desenleri")] public List<string> LayerDesenleri { get; set; } = new();
 
+    /// <summary>Blok adı tutmasa da katman deseni yeterli sayılır (varsayılan: hayır).</summary>
+    [JsonProperty("katman_yeterli")] public bool KatmanYeterli { get; set; }
+
+    /// <summary>"Katman yeterli" eşleşmesinde kullanılan katman desenleri (profil desenlerinden bağımsız).</summary>
+    [JsonProperty("katman_yeterli_desenleri")] public List<string> KatmanYeterliDesenleri { get; set; } = new();
+
     /// <summary>
     /// "a|b|c" desen metnini ölçüm tipine göre blok/katman listelerine dağıtır.
     /// Ölçüm tipi "nokta" ise blok, aksi halde katman deseni sayılır.
@@ -132,6 +138,17 @@ public static class OcPozEslestir
         return malzeme;
     }
 
+    /// <summary>
+    /// Malzemenin blok desenlerinden biri verilen blok adıyla eşleşiyor mu?
+    /// Katman eşleşmesi tek başına "tam" sayılmasın diye ayrım yapılır.
+    /// </summary>
+    public static bool BlokDeseniEslesir(MalzemeKatalog malzeme, string blokAdi)
+    {
+        if (malzeme == null || malzeme.BlokDesenleri == null || malzeme.BlokDesenleri.Count == 0)
+            return false;
+        return malzeme.BlokDesenleri.Any(d => DesenEsles(d, blokAdi));
+    }
+
     private static string DurumMetni(int puan) => puan >= 45 ? "tam" : (puan >= 35 ? "zayif" : "yok");
 
     private static MalzemeKatalog? EslestirInternal(
@@ -169,8 +186,20 @@ public static class OcPozEslestir
             }
 
             // Blok varsa ve blok deseni eslesmiyorsa katman tek basina yetmez.
+            // Istisna: kalem "katman_yeterli" isaretliyse ve katman deseni tutuyorsa eslesme kurulur
+            // (anonim *U123 gibi blok adlari icin).
             if (blokVar && !blokEslesmis)
-                continue;
+            {
+                bool katmandan = m.KatmanYeterli
+                                 && m.KatmanYeterliDesenleri.Count > 0
+                                 && m.KatmanYeterliDesenleri.Any(d => DesenEsles(d, layer));
+
+                if (!katmandan)
+                    continue;
+
+                puan += 40;
+                aciklamalar.Add("katmandan eşleşti (blok adı anlamsız)");
+            }
 
             // 3. Layer desen eşleşmesi
             if (m.LayerDesenleri.Count > 0)
